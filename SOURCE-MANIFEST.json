@@ -308,6 +308,10 @@
     "sha256": "a3f16331570b7578d06ef9b00a36303f81b3fb9f6e5cf485ed2730b2be223fb7"
   },
   {
+    "path": "vela/includes/inquiry/class-rate-limiter.php",
+    "sha256": "ea38bb7c8713b746cdcd184e653ce7c44f4d8629708cfefd2a5b64d25b779a4d"
+  },
+  {
     "path": "vela/includes/inquiry/class-report-settings.php",
     "sha256": "c65cf785b217c8ebcbf43c88154e35ec940aeef7936977b9cc72bf2dde7d3d1a"
   },
@@ -321,7 +325,7 @@
   },
   {
     "path": "vela/includes/inquiry/class-submission.php",
-    "sha256": "47d23c246fbc4d4bc4e3bbd3c36b7e6b232c4991a04acc8e80f191d390883393"
+    "sha256": "4beb5515019b161bea6ee5748a8437df0817a41c88fd74976e273bd295a4c45a"
   },
   {
     "path": "vela/includes/inquiry/trait-admin-inquiry-view.php",
@@ -449,10 +453,10 @@
   },
   {
     "path": "vela/uninstall.php",
-    "sha256": "e26d5837fb026269b4560cd36fc65de57a9eab9bcc94c79a4cf81b2ee95a475f"
+    "sha256": "c3b32765cec1ac5644463b015f116f6c897faf95c063c2c8846535b3574fa0f1"
   },
   {
     "path": "vela/vela.php",
-    "sha256": "ba8fcf7f33d9946410040c129a8c56963355396b3775c1d6f217a241d2f2c432"
+    "sha256": "cc7570addcca94886e53930da1e42ce96f958aea93e345419899d058f4521792"
   }
 ]

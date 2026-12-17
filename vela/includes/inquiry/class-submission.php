@@ -65,7 +65,9 @@ final class Vela_Inquiry_Submission {
             return new WP_Error('invalid_secret', '提交密钥无效。', ['status' => 403]);
         }
 
-        if (!$this->ip_allowed($settings)) {
+        $ip = $this->client_ip();
+        if ($ip === '') return Vela_Inquiry_Rate_Limiter::invalid_ip();
+        if (!$this->ip_allowed($settings, $ip)) {
             return new WP_Error('ip_blocked', '当前 IP 不允许提交询盘。', ['status' => 403]);
         }
 
@@ -81,9 +83,9 @@ final class Vela_Inquiry_Submission {
             return new WP_Error('invalid_email', '邮箱格式无效。', ['status' => 400]);
         }
 
-        if (!$this->check_rate($settings)) {
-            return new WP_Error('rate_limited', '提交过于频繁，请稍后再试。', ['status' => 429]);
-        }
+        $rate = $this->check_rate($settings, $ip);
+        if (is_wp_error($rate)) return $rate;
+        if ($rate !== true) return new WP_Error('rate_unavailable', '提交限流服务暂不可用，请稍后重试。', ['status'=>503]);
 
         $hash = hash('sha256', wp_json_encode([$payload['name'], $payload['email'], $payload['message'], $payload['subject']], JSON_UNESCAPED_UNICODE));
         if ($this->is_duplicate($payload['email'], $hash, (int) $settings['dedupe_window'])) {
@@ -111,7 +113,7 @@ final class Vela_Inquiry_Submission {
             'raw' => wp_json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
             'attachments' => wp_json_encode($attachments, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
             'page_url' => $payload['page_url'] ?? '',
-            'ip' => $this->client_ip(),
+            'ip' => $ip,
             'user_agent' => isset($_SERVER['HTTP_USER_AGENT']) ? substr($_SERVER['HTTP_USER_AGENT'], 0, 512) : '',
             'content_hash' => $hash,
         ], ['%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s']);
@@ -180,25 +182,18 @@ final class Vela_Inquiry_Submission {
         return false;
     }
 
-    private function ip_allowed(array $settings) {
+    private function ip_allowed(array $settings, $ip = null) {
         $list = preg_split('/\s*[,\n]\s*/u', (string) $settings['ip_whitelist']);
         $list = array_values(array_filter($list));
         if (!$list) return true;
         $list = array_map([__CLASS__, 'normalize_ip'], $list);
-        $ip = $this->client_ip();
+        if ($ip === null) $ip = $this->client_ip();
         return $ip !== '' && in_array($ip, $list, true);
     }
 
-    private function check_rate(array $settings) {
-        $ip = $this->client_ip();
-        if (!$ip) return true;
-        $key = 'vela_rate_' . md5($ip);
-        $window = max(60, (int) $settings['rate_window']);
-        $limit = max(1, (int) $settings['rate_limit']);
-        $count = (int) get_transient($key);
-        if ($count >= $limit) return false;
-        set_transient($key, $count + 1, $window);
-        return true;
+    private function check_rate(array $settings, $ip = null) {
+        if ($ip === null) $ip = $this->client_ip();
+        return Vela_Inquiry_Rate_Limiter::consume($ip, $settings);
     }
 
     private function is_duplicate($email, $hash, $window_minutes) {
