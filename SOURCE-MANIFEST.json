@@ -193,7 +193,7 @@
   },
   {
     "path": "vela/includes/class-edge-cache.php",
-    "sha256": "6309fd740f1a9ac68af4856f72a119c7632c4553576fd1535633cf57517bc632"
+    "sha256": "98d600cc219b05708d0839aaf4047103e3ba65fcff0dfdb46237f16eda2f4f7f"
   },
   {
     "path": "vela/includes/class-editor-controller.php",
@@ -233,7 +233,7 @@
   },
   {
     "path": "vela/includes/class-redis-cache.php",
-    "sha256": "a2048b0dfdc5f831f6d3bcf8ce9c58f8fff9a88e89308e84237e717bbb4da64a"
+    "sha256": "a40d7025b3958ed1df4332635928fad5507cc8ee9ff4cbcdc0ffe50adfb395c0"
   },
   {
     "path": "vela/includes/class-release-history.php",
@@ -269,15 +269,19 @@
   },
   {
     "path": "vela/includes/inquiry/class-admin.php",
-    "sha256": "7d244dad00c1106875c127829c505075e2cb887d6bf6b50ad3a6cdfb9faa57f3"
+    "sha256": "b848b0fc29934c6576957fa2f5556e3814475fd743eeca78fcb323ac4f9c4469"
   },
   {
     "path": "vela/includes/inquiry/class-ai.php",
     "sha256": "b0cc353b33eb987df2c3f21b69d822e8762cfeb42365378af9697a0f9cfdf5a5"
   },
   {
+    "path": "vela/includes/inquiry/class-attachments.php",
+    "sha256": "4ddf46d7d11d4c8958c1ae6dd94ac4fea3075ded07d0187d6f3da998c51136d2"
+  },
+  {
     "path": "vela/includes/inquiry/class-crypto.php",
-    "sha256": "016f32d8b1ad480958ffe7f732dbc5aa13ebc8141aca9f78176f96ddf5a0959c"
+    "sha256": "89517076d2a797a20239125ac8579e1319745b29aad03214146a8636d7e566b8"
   },
   {
     "path": "vela/includes/inquiry/class-email-templates.php",
@@ -289,15 +293,15 @@
   },
   {
     "path": "vela/includes/inquiry/class-mail-oauth.php",
-    "sha256": "fdfcefa8a29277049135470c85c264d9f2976d56b08355ed3e783e1f30579ef9"
+    "sha256": "9ad60aca547e92b5085c8c2ed5195d4860ad85f85f961818d8e67ae1e80b67ab"
   },
   {
     "path": "vela/includes/inquiry/class-mail-settings.php",
-    "sha256": "084a47424455857928deb9d4aea75c1349308dc4db30d489146aec196fe7e556"
+    "sha256": "bc978b9b841befc0b7047a70dbb510cdd96523d5a55f2fc3b49ad40c30cc1bca"
   },
   {
     "path": "vela/includes/inquiry/class-mailer.php",
-    "sha256": "04d7d6ad2b184d8d71d5a48d53aefdd546ae6fcee4c4b89d62dc0a0a5696e47a"
+    "sha256": "3af40c3430f07be35d3d6d37b1e345abf6408bb2681bb6ae6ec210f74a4b6b02"
   },
   {
     "path": "vela/includes/inquiry/class-presentation.php",
@@ -317,7 +321,43 @@
   },
   {
     "path": "vela/includes/inquiry/class-submission.php",
-    "sha256": "36e91f3f06916a313dd3e3e3ff2749e9ffbb56a2c5b4b5838878e2485de03e9d"
+    "sha256": "47d23c246fbc4d4bc4e3bbd3c36b7e6b232c4991a04acc8e80f191d390883393"
+  },
+  {
+    "path": "vela/includes/inquiry/trait-admin-inquiry-view.php",
+    "sha256": "9432308bbb0e4ce4d580f61e1b3fa58c04b8298a75b5bce5733917dd72217859"
+  },
+  {
+    "path": "vela/includes/inquiry/trait-admin-operations-view.php",
+    "sha256": "96e63f3b1ac3f751148bc8c939a3e391678e15fbb5663a0b375492282587e351"
+  },
+  {
+    "path": "vela/includes/inquiry/trait-admin-settings-panels.php",
+    "sha256": "3924511e9a03dcd37b0008c194384cfb8d5d71a518a3a2b1ae3a6135d31d7bb9"
+  },
+  {
+    "path": "vela/includes/inquiry/trait-admin-settings-script.php",
+    "sha256": "771462cb98f1cdb2ecc755fbde300ee6fca5b1ca8f4506e7d4e0c6b39d4588f6"
+  },
+  {
+    "path": "vela/includes/inquiry/trait-admin-workflow-view.php",
+    "sha256": "37ff6637a09550f4e9aacc3142cd678af0aac118a87c9f5669b2ff0db87edbed"
+  },
+  {
+    "path": "vela/includes/inquiry/view-ai-test.php",
+    "sha256": "f23078c5132f760960f5c78aa801d0a204ed07d9bdab8ee500521e9a780d8f3d"
+  },
+  {
+    "path": "vela/includes/inquiry/view-mailboxes.php",
+    "sha256": "70c6852a115cb249571f0b189f7e80288968b1908153684b1237c5f496edb4a2"
+  },
+  {
+    "path": "vela/includes/inquiry/view-settings-mail-script.php",
+    "sha256": "c2de3ea2152603bbd4ca7df27d181b1459a61db86d1d2b6fc17aeaf7c1e81905"
+  },
+  {
+    "path": "vela/includes/inquiry/view-usage.php",
+    "sha256": "5022080be74427d83a51ea67ad8d6656fbf1bc445424b6e8fa083cffe34bdfbe"
   },
   {
     "path": "vela/includes/seo/class-404-log.php",
@@ -325,7 +365,7 @@
   },
   {
     "path": "vela/includes/seo/class-admin.php",
-    "sha256": "17762820fdd89a37a2702950dcfc187b1dd0097d5e3f7d32eac63450c6aec93a"
+    "sha256": "4cb7052f69d7871cc6e06bbeeea45bf51c8a874ff87016200c6f79974c899f91"
   },
   {
     "path": "vela/includes/seo/class-audit.php",
@@ -341,7 +381,7 @@
   },
   {
     "path": "vela/includes/seo/class-gsc.php",
-    "sha256": "2c00790d7697a4a913f782438cf0ecca50e575e29e75240447aef82820c6dded"
+    "sha256": "041ca9aab76ac3bd36e7c206e6f582115c7850c73dc70dc398fa624524a74890"
   },
   {
     "path": "vela/includes/seo/class-indexnow.php",
@@ -380,6 +420,10 @@
     "sha256": "5a5c0a3507cb33666fe8ac7f4a12fa7cca9065691c5d4e8e26df3f5e995d3ba7"
   },
   {
+    "path": "vela/includes/seo/trait-admin-settings-view.php",
+    "sha256": "d7b24d11d8502a24f9a8edb68e0efe177d41cd4e248d93eff007c043ef76c277"
+  },
+  {
     "path": "vela/theme/vela-shell/footer.php",
     "sha256": "da259ae5cceb1c5a10c15e15237bd116814b76d623eaa8f3ad3611364babd6d4"
   },
@@ -409,6 +453,6 @@
   },
   {
     "path": "vela/vela.php",
-    "sha256": "83e7f43195bdd91372c7bebb391031302a1bdf5161b7a0c9134ecf2f37a7eb24"
+    "sha256": "ba8fcf7f33d9946410040c129a8c56963355396b3775c1d6f217a241d2f2c432"
   }
 ]

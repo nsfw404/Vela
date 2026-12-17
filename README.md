@@ -3,7 +3,7 @@
 **Vela · 轻装建站，自在远航。** HTML-first 的 WordPress 轻量建站插件。
 开发者维护原生 HTML / CSS / JavaScript，WordPress 提供内容、用户权限、媒体和路由，Vela 负责模板、草稿预览、代码发布、SEO、缓存和询盘。
 
-当前版本：**0.30.38**。WordPress **6.0+**，PHP **8.0+**；当前实际本机测试环境为 WordPress **7.2** / PHP **8.3.37** / MySQL **8.4**。未执行的组合不视为已验证。
+当前版本：**0.30.41**（验收中）。WordPress **6.0+**，PHP **8.0+**；当前实际本机测试环境为 WordPress **7.2** / PHP **8.3.37** / MySQL **8.4**。未执行的组合不视为已验证。
 
 ## 安装
 
@@ -21,6 +21,10 @@ GitHub 自动生成的 Source code 压缩包用于阅读源码。直接安装请
 - SEO 元数据、结构化数据、重定向及诊断。
 - 可选页面缓存与依赖失效；Redis/CDN 集成需要单独配置和验证。
 - 询盘表单及可选 AI、邮件集成；外部服务需要独立账号与密钥。
+
+询盘附件默认保存到 `dirname(ABSPATH)/vela-private-inquiries`，也可通过 `VELA_INQUIRY_PRIVATE_DIR` 指定私有且 PHP 可写的目录。实现拒绝相对路径、symlink 根目录及 `ABSPATH` / 已知 `DOCUMENT_ROOT` 内位置；WordPress 在 Web 子目录时默认位置可能仍被拒绝，需配置 Web 根目录外目录。管理员和编辑者通过具有 nonce 的授权端点下载。升级前同时备份数据库及私有附件，旧 uploads 附件需完成受控迁移后才能撤去其旧公开副本。
+
+上传格式取配置允许列表与内置 PDF/DOC/XLS/JPEG/PNG/WebP/DOCX/XLSX/ZIP/CSV/TXT 集合的交集，并检查实际 MIME 和格式结构。需要 Fileinfo；ZIP/OOXML 需要 ZipArchive，OOXML 还需要 DOMDocument，缺失时对应格式拒绝。内容检查不等于病毒扫描，也不保证排除所有图像尾部载荷或归档内嵌对象。
 
 ## 当前边界
 

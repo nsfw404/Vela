@@ -67,6 +67,14 @@ final class Vela_Edge_Cache {
         $old = (array) get_option(self::OPTION, []);
         $confirmed = array_key_exists('confirm_full_zone', $input) ? $input['confirm_full_zone'] === '1' : !empty($old['confirmed_full_zone'] ?? false);
         $stored_token = $clear_token ? '' : (is_string($old['token'] ?? null) ? $old['token'] : '');
+        if ($stored_token !== '' && Vela_Inquiry_Crypto::is_legacy_plaintext($stored_token)) {
+            $legacy = Vela_Inquiry_Crypto::decrypt($stored_token);
+            try { $encrypted = $legacy === '' ? new WP_Error('credential_encryption_failed', 'empty') : Vela_Inquiry_Crypto::encrypt($legacy); }
+            catch (Throwable $error) { $encrypted = new WP_Error('credential_encryption_failed', 'failed'); }
+            if (is_wp_error($encrypted) || !is_string($encrypted) || strpos($encrypted, 'v1:') !== 0) $this->finish(['edge_error'=>'旧版 API Token 迁移失败，原设置保留。']);
+            $stored_token = $encrypted;
+        }
+        if ($stored_token !== '' && (!is_string($stored_token) || strpos($stored_token, 'v1:') !== 0)) $this->finish(['edge_error'=>'已保存的 API Token 格式无效；请重新录入后保存。']);
         if ($new_token !== '') {
             if (!class_exists('Vela_Inquiry_Crypto')) $this->finish(['edge_error'=>'加密组件不可用，原设置保留。']);
             try { $encrypted = Vela_Inquiry_Crypto::encrypt($new_token); }

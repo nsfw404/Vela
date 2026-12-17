@@ -58,7 +58,11 @@ final class Vela_Inquiry_Mail_OAuth {
         $apps = defined('VELA_MAIL_OAUTH_APPS') ? (array) VELA_MAIL_OAUTH_APPS : [];
         if (isset($apps[$provider]) && is_array($apps[$provider])) {
             $profile = array_intersect_key($apps[$provider], array_flip(['oauth_client_id', 'oauth_client_secret', 'oauth_tenant', 'api_region', 'oauth_account_id']));
-            if (!empty($profile['oauth_client_secret'])) $profile['oauth_client_secret'] = Vela_Inquiry_Crypto::encrypt($profile['oauth_client_secret']);
+            if (!empty($profile['oauth_client_secret'])) {
+                $encrypted = Vela_Inquiry_Crypto::encrypt($profile['oauth_client_secret']);
+                if (is_wp_error($encrypted) || !is_string($encrypted) || strpos($encrypted, 'v1:') !== 0) return [];
+                $profile['oauth_client_secret'] = $encrypted;
+            }
         } else {
             $profile = Vela_Inquiry_Mail_Settings::profiles($stored)[$provider] ?? [];
         }
@@ -99,6 +103,8 @@ final class Vela_Inquiry_Mail_OAuth {
         }
         $connection = Vela_Inquiry_Mail_Settings::save($base, $draft);
         if (is_wp_error($connection)) self::finish('settings', $provider);
+        $connection_secret = $connection['mail_connections'][$provider]['oauth_client_secret'] ?? ($connection['oauth_client_secret'] ?? null);
+        if (is_wp_error($connection_secret) || !is_string($connection_secret) || strpos($connection_secret, 'v1:') !== 0) self::finish('encryption', $provider);
         $s = Vela_Inquiry_Mail_Settings::resolve(array_merge($stored, $connection));
         $config = self::config($provider, $s);
         if (is_wp_error($config) || !self::valid_client($provider, $s)) self::finish('settings', $provider);
@@ -153,8 +159,11 @@ final class Vela_Inquiry_Mail_OAuth {
         if (!hash_equals($grant['previous'], self::fingerprint($profiles[$grant['provider']] ?? []))) self::finish('settings', $grant['provider']);
         $profile = array_merge($profiles[$grant['provider']] ?? [], $grant['connection'], $identity);
         if ($grant['provider'] === 'zoho') $profile['api_region'] = $s['api_region'];
-        $profile['oauth_access_token'] = Vela_Inquiry_Crypto::encrypt($token['access_token']);
-        $profile['oauth_refresh_token'] = Vela_Inquiry_Crypto::encrypt($token['refresh_token']);
+        $access = Vela_Inquiry_Crypto::encrypt($token['access_token']);
+        $refresh = Vela_Inquiry_Crypto::encrypt($token['refresh_token']);
+        if (is_wp_error($access) || !is_string($access) || strpos($access, 'v1:') !== 0 || is_wp_error($refresh) || !is_string($refresh) || strpos($refresh, 'v1:') !== 0) self::finish('encryption', $grant['provider']);
+        $profile['oauth_access_token'] = $access;
+        $profile['oauth_refresh_token'] = $refresh;
         $profile['oauth_expires'] = time() + max(60, (int) ($token['expires_in'] ?? 3600));
         $profiles[$grant['provider']] = $profile;
         $stored['mail_connections'] = $profiles;
@@ -229,8 +238,15 @@ final class Vela_Inquiry_Mail_OAuth {
         foreach (['oauth_client_id','oauth_client_secret','oauth_tenant','api_region'] as $name) {
             if (($profile[$name] ?? '') !== ($expected[$name] ?? '')) return new WP_Error('oauth_settings_changed', '授权期间应用配置已修改，请重新连接账号。');
         }
-        $profiles[$provider]['oauth_access_token'] = Vela_Inquiry_Crypto::encrypt($token['access_token']);
-        if (!empty($token['refresh_token'])) $profiles[$provider]['oauth_refresh_token'] = Vela_Inquiry_Crypto::encrypt($token['refresh_token']);
+        $access = Vela_Inquiry_Crypto::encrypt($token['access_token']);
+        if (is_wp_error($access) || !is_string($access) || strpos($access, 'v1:') !== 0) return new WP_Error('credential_encryption_failed', '授权凭据加密失败，请稍后重试。');
+        $refresh = null;
+        if (!empty($token['refresh_token'])) {
+            $refresh = Vela_Inquiry_Crypto::encrypt($token['refresh_token']);
+            if (is_wp_error($refresh) || !is_string($refresh) || strpos($refresh, 'v1:') !== 0) return new WP_Error('credential_encryption_failed', '授权凭据加密失败，请稍后重试。');
+        }
+        $profiles[$provider]['oauth_access_token'] = $access;
+        if ($refresh !== null) $profiles[$provider]['oauth_refresh_token'] = $refresh;
         $profiles[$provider]['oauth_expires'] = time() + max(60, (int) ($token['expires_in'] ?? 3600));
         $stored['mail_connections'] = $profiles;
         update_option('vela_inquiry_settings', $stored, false);

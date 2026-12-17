@@ -117,6 +117,7 @@ final class Vela_Inquiry_Submission {
         ], ['%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s']);
 
         if (!$inserted) {
+            foreach ($attachments as $file) if (is_array($file)) Vela_Inquiry_Attachments::delete($file);
             return new WP_Error('storage_failed', '询盘保存失败。', ['status' => 500]);
         }
 
@@ -224,64 +225,207 @@ final class Vela_Inquiry_Submission {
         $max_bytes = max(1, (int) $settings['upload_max_mb']) * MB_IN_BYTES;
         $max_files = max(1, (int) $settings['upload_max_files']);
         $files = [];
-        require_once ABSPATH . 'wp-admin/includes/file.php';
 
         // Reject the entire selection before moving any file when the count is over the limit.
         $count = 0;
         foreach ($_FILES as $group) {
-            foreach ((array) ($group['error'] ?? []) as $error) {
+            $errors = is_array($group) ? ($group['error'] ?? []) : [];
+            foreach ((array) $errors as $error) {
                 if ((int) $error !== UPLOAD_ERR_NO_FILE && ++$count > $max_files) {
                     return new WP_Error('upload_count', '附件数量超出限制。', ['status' => 400]);
                 }
             }
         }
         foreach ($_FILES as $field => $group) {
-            if (!is_array($group) || empty($group['name'])) continue;
-            if (!is_array($group['name'])) $group = [
-                'name' => [$group['name']],
-                'type' => [$group['type']],
-                'tmp_name' => [$group['tmp_name']],
-                'error' => [$group['error']],
-                'size' => [$group['size']],
-            ];
-            foreach ((array) $group['name'] as $index => $name) {
-                $error = (int) $group['error'][$index];
+            if (!is_array($group) || !array_key_exists('name', $group)) continue;
+            $names = is_array($group['name']) ? $group['name'] : [$group['name']];
+            foreach ($names as $index => $name) {
+                $error = (int) self::file_value($group, 'error', $index, UPLOAD_ERR_NO_FILE);
                 if ($error === UPLOAD_ERR_NO_FILE) continue;
                 if (in_array($error, [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)) {
+                    self::cleanup_files($files);
                     return new WP_Error('upload_too_large', '附件超出大小限制。', ['status' => 400]);
                 }
                 if ($error !== UPLOAD_ERR_OK) {
+                    self::cleanup_files($files);
                     return new WP_Error('upload_error', '附件上传失败。', ['status' => 400]);
                 }
-                $size = (int) $group['size'][$index];
+                $tmp = self::file_value($group, 'tmp_name', $index, '');
+                $size = is_string($tmp) && is_file($tmp) ? (int) filesize($tmp) : 0;
+                $reported_size = (int) self::file_value($group, 'size', $index, 0);
+                if (!is_string($name) || !is_string($tmp) || $tmp === '' || !is_uploaded_file($tmp) || $reported_size !== $size) {
+                    self::cleanup_files($files);
+                    return new WP_Error('upload_error', '附件上传数据无效。', ['status' => 400]);
+                }
                 if ($size <= 0 || $size > $max_bytes) {
+                    self::cleanup_files($files);
                     return new WP_Error('upload_too_large', '附件超出大小限制。', ['status' => 400]);
                 }
                 $ext = strtolower(pathinfo((string) $name, PATHINFO_EXTENSION));
                 if (!in_array($ext, $allowed, true)) {
+                    self::cleanup_files($files);
                     return new WP_Error('upload_type', '附件类型不允许。', ['status' => 400]);
                 }
 
-                $upload = wp_handle_upload([
-                    'name' => sanitize_file_name((string) $name),
-                    'type' => $group['type'][$index],
-                    'tmp_name' => $group['tmp_name'][$index],
-                    'error' => $error,
-                    'size' => $size,
-                ], ['action' => 'vela_inquiry', 'test_form' => false]);
-
-                if (!empty($upload['error'])) {
-                    return new WP_Error('upload_error', $upload['error'], ['status' => 400]);
+                $mime = self::validate_attachment_content($tmp, $ext);
+                if (is_wp_error($mime)) {
+                    self::cleanup_files($files);
+                    return $mime;
                 }
-                $files[] = [
-                    'path' => $upload['file'],
-                    'url' => $upload['url'],
-                    'name' => sanitize_file_name((string) $name),
-                    'size' => $size,
+                $upload = [
+                    'file' => $tmp,
+                    'type' => $mime,
+                    'uploaded' => true,
                 ];
+                $stored = Vela_Inquiry_Attachments::store($upload, $name, $size);
+                if (is_wp_error($stored)) {
+                    self::cleanup_files($files);
+                    return $stored;
+                }
+                if (!is_array($stored)) {
+                    self::cleanup_files($files);
+                    return new WP_Error('upload_type', '附件内容与允许的文件类型不符。', ['status' => 400]);
+                }
+                $files[] = $stored;
             }
         }
         return $files;
+    }
+
+    private static function file_value(array $group, $key, $index, $default) {
+        if (!array_key_exists($key, $group)) return $default;
+        return is_array($group[$key]) ? ($group[$key][$index] ?? $default) : $group[$key];
+    }
+
+    private static function cleanup_files(array $files) {
+        foreach ($files as $file) if (is_array($file)) Vela_Inquiry_Attachments::delete($file);
+    }
+
+    /** Verify content independently of the browser-provided MIME type and filename. */
+    private static function validate_attachment_content($path, $ext) {
+        if (!class_exists('finfo')) return new WP_Error('upload_type', '无法安全识别附件类型。', ['status' => 400]);
+        $finfo = new finfo(FILEINFO_MIME_TYPE);
+        $mime = strtolower((string) $finfo->file($path));
+        if (self::has_active_markup($path)) return new WP_Error('upload_type', '附件包含不允许的活动内容。', ['status' => 400]);
+        $validators = [
+            'doc'=>'validate_ole', 'xls'=>'validate_ole', 'pdf'=>'validate_pdf',
+            'jpg'=>'validate_image', 'jpeg'=>'validate_image', 'png'=>'validate_image', 'webp'=>'validate_image',
+            'docx'=>'validate_zip', 'xlsx'=>'validate_zip', 'zip'=>'validate_zip',
+            'csv'=>'validate_text', 'txt'=>'validate_text',
+        ];
+        if (!isset($validators[$ext])) return new WP_Error('upload_type', '不支持安全验证此附件类型。', ['status' => 400]);
+        return call_user_func([__CLASS__, $validators[$ext]], $path, $ext, $mime);
+    }
+
+    private static function validate_ole($path, $ext, $mime) {
+        $expected = ['doc'=>'application/msword','xls'=>'application/vnd.ms-excel'][$ext];
+        $header = file_get_contents($path, false, null, 0, 8);
+        return $header === "\xD0\xCF\x11\xE0\xA1\xB1\x1A\xE1" && $mime === $expected ? $expected : new WP_Error('upload_type', '附件内容与允许的文件类型不符。', ['status' => 400]);
+    }
+
+    private static function validate_pdf($path, $ext, $mime) {
+        $header = file_get_contents($path, false, null, 0, 16);
+        $tail = file_get_contents($path, false, null, max(0, filesize($path) - 2048));
+        $valid = $mime === 'application/pdf' && preg_match('/^%PDF-[12]\.\d[\r\n]/', (string) $header) && preg_match('/%%EOF\s*$/D', (string) $tail);
+        return $valid ? 'application/pdf' : new WP_Error('upload_type', 'PDF 附件格式无效。', ['status' => 400]);
+    }
+
+    private static function validate_image($path, $ext, $mime) {
+        $image = @getimagesize($path);
+        $expected = ['jpg'=>'image/jpeg','jpeg'=>'image/jpeg','png'=>'image/png','webp'=>'image/webp'][$ext];
+        return $image && ($image['mime'] ?? '') === $expected && $mime === $expected
+            ? $expected
+            : new WP_Error('upload_type', '图片内容与允许的文件类型不符。', ['status' => 400]);
+    }
+
+    private static function validate_zip($path, $ext, $mime) {
+        if (!class_exists('ZipArchive')) return new WP_Error('upload_type', '当前服务器无法安全验证 ZIP 附件。', ['status' => 400]);
+        $zip = new ZipArchive();
+        if ($zip->open($path, ZipArchive::CHECKCONS) !== true) return new WP_Error('upload_type', '附件不是有效的 ZIP 容器。', ['status' => 400]);
+        try {
+            $entries = self::validate_zip_entries($zip);
+            if (is_wp_error($entries)) return $entries;
+            $mimes = ['docx'=>'application/vnd.openxmlformats-officedocument.wordprocessingml.document','xlsx'=>'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','zip'=>'application/zip'];
+            if ($ext === 'zip') $valid = $mime === 'application/zip';
+            else $valid = in_array($mime, array_merge(array_values($mimes), ['application/x-zip']), true) && self::valid_office_container($zip, $ext);
+            return $valid ? $mimes[$ext] : new WP_Error('upload_type', '附件容器结构与文件扩展名不符。', ['status' => 400]);
+        } finally {
+            $zip->close();
+        }
+    }
+
+    private static function validate_zip_entries(ZipArchive $zip) {
+        if ($zip->numFiles > 4096) return new WP_Error('upload_type', 'ZIP 附件条目过多。', ['status' => 400]);
+        $names = [];
+        $expanded = 0;
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $entry = $zip->getNameIndex($i);
+            $stat = $zip->statIndex($i);
+            $expanded += (int) ($stat['size'] ?? 0);
+            if ($expanded > 64 * MB_IN_BYTES || !empty($stat['encryption_method'])) return new WP_Error('upload_type', 'ZIP 附件过大或已加密。', ['status' => 400]);
+            if (!is_string($entry) || strpos($entry, '\\') !== false || preg_match('~(^/|(^|/)\.\.(/|$))~', $entry)) return new WP_Error('upload_type', 'ZIP 附件包含无效路径。', ['status' => 400]);
+            if (in_array($entry, $names, true)) return new WP_Error('upload_type', 'ZIP 附件包含重复条目。', ['status' => 400]);
+            $names[] = $entry;
+            if (preg_match('/\.(php[0-9]?|phtml|phar|html?|xhtml|svg|js|vbs|hta|exe|dll|bat|cmd|sh)$/i', $entry) || preg_match('/vbaProject\.bin$/i', $entry)) return new WP_Error('upload_type', 'ZIP 附件包含不允许的活动内容。', ['status' => 400]);
+        }
+        return true;
+    }
+
+    private static function validate_text($path, $ext, $mime) {
+        if (!in_array($mime, ['text/plain','text/csv','application/csv'], true)) return new WP_Error('upload_type', '文本附件内容与允许的文件类型不符。', ['status' => 400]);
+        $sample = file_get_contents($path, false, null, 0, min(65536, filesize($path)));
+        if ($sample === false || strpos($sample, "\0") !== false) return new WP_Error('upload_type', '文本附件包含不允许的二进制内容。', ['status' => 400]);
+        return $ext === 'csv' && in_array($mime, ['text/csv','application/csv'], true) ? 'text/csv' : 'text/plain';
+    }
+
+    /** Reject recognizable embedded script/HTML; this is not a general polyglot detector. */
+    private static function has_active_markup($path) {
+        $handle = fopen($path, 'rb');
+        if (!$handle) return true;
+        $overlap = '';
+        while (!feof($handle)) {
+            $chunk = fread($handle, 65536);
+            if ($chunk === false) { fclose($handle); return true; }
+            $text = $overlap . $chunk;
+            if (preg_match('/<\?(php|=)|<\s*(!doctype\s+html|html|script|svg|iframe|object|embed)\b/i', $text)) { fclose($handle); return true; }
+            $overlap = substr($text, -128);
+        }
+        fclose($handle);
+        return false;
+    }
+
+    private static function valid_office_container(ZipArchive $zip, $ext) {
+        $part = $ext === 'docx' ? 'word/document.xml' : 'xl/workbook.xml';
+        $content_type = $ext === 'docx' ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml';
+        $types = self::zip_xml($zip, '[Content_Types].xml', MB_IN_BYTES);
+        $document = self::zip_xml($zip, $part, 16 * MB_IN_BYTES);
+        if (!$types || !$document || $types->documentElement->localName !== 'Types' || $types->documentElement->namespaceURI !== 'http://schemas.openxmlformats.org/package/2006/content-types') return false;
+        $matched = false;
+        foreach ($types->documentElement->childNodes as $node) {
+            if (!($node instanceof DOMElement)) continue;
+            $type = $node->getAttribute('ContentType');
+            if (stripos($type, 'macroEnabled') !== false || stripos($type, 'vbaProject') !== false) return false;
+            if ($node->localName === 'Override' && $node->getAttribute('PartName') === '/' . $part && $type === $content_type) $matched = true;
+        }
+        $root = $document->documentElement;
+        $namespace = $ext === 'docx' ? 'wordprocessingml' : 'spreadsheetml';
+        return $matched && $root->localName === ($ext === 'docx' ? 'document' : 'workbook') && in_array($root->namespaceURI, ['http://schemas.openxmlformats.org/' . $namespace . '/2006/main', 'http://purl.oclc.org/ooxml/' . $namespace . '/main'], true);
+    }
+
+    private static function zip_xml(ZipArchive $zip, $name, $limit) {
+        if (!class_exists('DOMDocument')) return false;
+        $stat = $zip->statName($name);
+        if (!$stat || $stat['size'] <= 0 || $stat['size'] > $limit) return false;
+        $xml = $zip->getFromName($name);
+        if (!is_string($xml) || stripos($xml, '<!DOCTYPE') !== false || stripos($xml, '<!ENTITY') !== false) return false;
+        $document = new DOMDocument();
+        $previous = libxml_use_internal_errors(true);
+        try {
+            return $document->loadXML($xml, LIBXML_NONET) && $document->documentElement ? $document : false;
+        } finally {
+            libxml_clear_errors();
+            libxml_use_internal_errors($previous);
+        }
     }
 
     private static function allowed_extensions($value) {
@@ -305,7 +449,3 @@ final class Vela_Inquiry_Submission {
         ], ['%s','%d','%s','%s','%s']);
     }
 }
-
-
-
-

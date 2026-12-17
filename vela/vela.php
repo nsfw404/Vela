@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Vela
  * Description: 轻量建站套件：内容类型与自定义字段、HTML 模板、Vela Theme、功能开关、AI 询盘分析/分配与周期报表。
- * Version: 0.30.38
+ * Version: 0.30.41
  * Author: 林凌
  * Text Domain: vela
  * Requires at least: 6.0
@@ -13,7 +13,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('VELA_VERSION', '0.30.38');
+define('VELA_VERSION', '0.30.41');
 define('VELA_FILE', __FILE__);
 define('VELA_PATH', plugin_dir_path(__FILE__));
 define('VELA_URL', plugin_dir_url(__FILE__));
@@ -58,6 +58,7 @@ require_once VELA_PATH . 'includes/class-update-controller.php';
 require_once VELA_PATH . 'includes/class-comments-controller.php';
 require_once VELA_PATH . 'includes/class-categories-controller.php';
 require_once VELA_PATH . 'includes/inquiry/class-crypto.php';
+require_once VELA_PATH . 'includes/inquiry/class-attachments.php';
 require_once VELA_PATH . 'includes/inquiry/class-schema.php';
 require_once VELA_PATH . 'includes/inquiry/class-form-renderer.php';
 require_once VELA_PATH . 'includes/inquiry/class-submission.php';
@@ -186,6 +187,7 @@ final class Vela_Plugin {
         new Vela_Comments_Controller();
         new Vela_Categories_Controller();
         new Vela_Inquiry_Submission();
+        new Vela_Inquiry_Attachments();
         new Vela_Inquiry_AI();
         new Vela_Inquiry_Mailer();
         new Vela_Inquiry_Reports();
