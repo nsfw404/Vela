@@ -3,7 +3,7 @@
 **Vela · 轻装建站，自在远航。** HTML-first 的 WordPress 轻量建站插件。
 开发者维护原生 HTML / CSS / JavaScript，WordPress 提供内容、用户权限、媒体和路由，Vela 负责模板、草稿预览、代码发布、SEO、缓存和询盘。
 
-当前版本：**0.30.42**。匿名询盘原子限流已在本机 PHP 8.3.37 / WordPress 7.2 / MySQL 8.4.13 完成限定验收；外部持久对象缓存未测试。WordPress **6.0+**，PHP **8.0+**。其他未执行组合不视为已验证。
+当前版本：**0.30.42**。匿名询盘原子限流已在本机 PHP 8.3.37 / WordPress 7.2 / MySQL 8.4.13 完成限定验收，双仓库与公开预发布交付已核验；外部持久对象缓存未测试。WordPress **6.0+**，PHP **8.0+**。其他未执行组合不视为已验证。
 
 ## 安装
 
@@ -31,6 +31,7 @@ GitHub 自动生成的 Source code 压缩包用于阅读源码。直接安装请
 当前为 0.30.x 预发布阶段。内容恢复为 Beta，生产使用前须备份数据库和媒体；完整升级/回滚矩阵、第三方插件和外部 AI/邮件/CDN 联调尚未全部完成。
 0.30.41 附件真实 HTTP 154/154、恢复、隔离 ZIP 安装及公开 CI/Release 下载核验已通过；530,163 字节 ZIP SHA256 为 `8B7D53C4A84CF469A6D7AB93DA8C3DB17AB9109DA2F626FBAEBF1F9A462704A0`。DOC/XLS 二进制正向样本仍未覆盖，内容检查不等于完整恶意文件检测。0.30.39/0.30.40 凭据修复随 0.30.41 集成，没有另建对应标签或 Release。
 0.30.42 T3 使用非 autoload options：新 IP key 为 `vela_inquiry_rate_v1_ip_` + `sha256(canonicalIP)`，JSON schema 1 保存 count/Unix expiry；每站/IP `GET_LOCK` 最多等待 2 秒，使用 `CONNECTION_ID()` SQL fence，`rate_window>=60` 秒、`rate_limit>=1` 次。canonical IP 单次解析，400/429/503 fail-closed 分层；正常获准续期，拒绝不续期，重复/附件/DB 失败不退款；cap 4096、cleanup 100、DB version 4。32 个并发 HTTP 请求验得精确 5 成功/27 限流；真实 MySQL 锁竞争、故障和拒绝副作用检查通过。外部持久对象缓存未测试；旧 workers 需排空，旧大窗口不保证无损迁移。公开版本和安装包以 GitHub Release 实际状态为准。
+公开 [v0.30.42 预发布](https://github.com/nsfw404/Vela/releases/tag/v0.30.42) 的 533,636 字节 ZIP 已独立下载逐字节匹配，SHA256 `9757D2885152664E7C30DC943B746A6187660F241595C7E57391DBF36968BF38`；83 字节 SHA256SUMS 匹配。main CI `50132590849`、tag CI `50133337171` 的 PHP 8.0/8.2/8.3 语法及发布流程通过，不代表其他运行时组合已实测。
 原始 HTML/JavaScript 仅交给受信任的代码作者。启用 AI、背景核实、邮件或敏感附件接收前，应核对凭据保存、请求目标及数据外发边界；当前存在已记录、尚待修复的条件性安全风险，不应直接视为相关集成已经通过安全验收。
 
 本仓库只发布插件源码和公开交付资料；需求、测试、环境及完整开发历史保存在独立开发仓库。源码位于 `vela/`，安装包从同一源码构建。`.release-seed/` 仅保留首次迁移的冻结 0.30.38 安装包，确保首个标签无需网络依赖也能核对原始字节；正常下载请使用 GitHub Releases。
