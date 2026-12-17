@@ -1,5 +1,13 @@
 # 更新日志
 
+## 0.30.42 — 2026-12-18
+
+- T3 匿名询盘原子限流：非 autoload options 的新 IP key 为 `vela_inquiry_rate_v1_ip_` + `sha256(canonicalIP)`；JSON schema 1 保存 count 与 Unix expiry；`GET_LOCK` 最多等待 2 秒、`CONNECTION_ID()` fence，锁/连接/DB/容量/未知异常 503 fail closed；`rate_window>=60` 秒、`rate_limit>=1` 次。
+- canonical IP 只解析一次；缺失/非法地址 400，超限 429；附件、询盘、日志、分配和队列前拒绝，拒绝无副作用。
+- 正常获准按当前 window 续期，允许静默清零/重置；拒绝不续期，重复/附件/DB 失败不退款；cap 4096、cleanup 100 挂 `vela_cleanup`，DB version 4。
+- 旧 workers 需排空，旧大窗口不承诺无损迁移；外部对象缓存的真实行为未测试。
+- 本机 PHP 8.3.37 / WordPress 7.2 / MySQL 8.4.13：32 个同 IP 并发请求精确 5 成功 / 27 限流；维护33、附件HTTP154、限流HTTP27、smoke13、hardening32、历史回归54/54通过。外部持久对象缓存仍未测试。
+
 ## 0.30.41 — 2026-12-18
 
 - 新询盘附件直接保存到 WordPress 根目录外的私有目录；支持 `VELA_INQUIRY_PRIVATE_DIR`，要求 PHP 可写且 Web 不可直读。

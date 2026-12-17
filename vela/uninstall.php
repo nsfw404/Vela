@@ -26,6 +26,8 @@ foreach ($tables as $table) {
 
 delete_option('vela_db_version');
 delete_option('vela_inquiry_settings');
+$rate_options = $wpdb->get_col($wpdb->prepare("SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like('vela_inquiry_rate_v1_') . '%'));
+foreach ((array) $rate_options as $rate_option) delete_option($rate_option);
 delete_option('vela_ai_settings');
 delete_option('vela_search_settings');
 delete_option('vela_email_templates');
@@ -85,6 +87,5 @@ wp_clear_scheduled_hook('vela_seo_crawl_batch');
 wp_clear_scheduled_hook('vela_seo_performance_batch');
 if (function_exists('as_unschedule_all_actions')) as_unschedule_all_actions('vela_edge_cache_purge', [], 'vela');
 wp_clear_scheduled_hook('vela_edge_cache_purge');
-
 
 
