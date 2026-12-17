@@ -1,12 +1,13 @@
 # 更新日志
 
-## 0.30.41 — 2026-12-18（验收中）
+## 0.30.41 — 2026-12-18
 
 - 新询盘附件直接保存到 WordPress 根目录外的私有目录；支持 `VELA_INQUIRY_PRIVATE_DIR`，要求 PHP 可写且 Web 不可直读。
 - 管理员/编辑者下载需 VIEW 权限及绑定询盘/附件的 nonce；响应强制附件下载、`nosniff` 和私有无缓存。
 - 扩展名配置与固定格式集合共同约束上传，检查实际 MIME/结构；多文件、入库失败清理及旧 uploads 附件受控迁移保留补偿路径。邮件、删除与保留期清理兼容旧/私有附件。
 - 本机环境备份/恢复可选包含受 manifest 和路径检查保护的私有附件归档。格式检查不是病毒扫描，不承诺所有嵌入对象或 polyglot 检测。
-- 最终真实 loopback HTTP 154/154 通过（另保留中间 127-check 失败记录）；真实 PHP lint 164 文件、历史桩/SQLite 回归 54/54、真实 WP/MySQL 集成 local-smoke 13/13 + release-hardening 32/32、结构 87 PHP、CSS 225 classes 和 changed audit 0 blockers（91.663/A）已记录。0.30.41 包为 114 文件 / 87 PHP，SHA256 `8B7D53C4A84CF469A6D7AB93DA8C3DB17AB9109DA2F626FBAEBF1F9A462704A0`，隔离 ZIP 安装和 Release 仍待完成；DOC/XLS 真实二进制正向样本未覆盖，不能据此条宣布 T2 已完整交付。
+- 最终真实 loopback HTTP 154/154 通过（保留中间 127-check 失败记录）；真实 PHP lint 164 文件、历史桩/SQLite 54/54、真实 WP/MySQL 13+32、结构 87 PHP、CSS 225 classes、最终私有/公开 diff 审计零 blocker（91.679/A、92.225/A）已记录。包为 114 文件 / 87 PHP，严格 SHA 清单 17/17；独立 ZIP 安装 114/114 文件 SHA 匹配、13+32 检查通过。main/tag CI 与 v0.30.41 预发布完成，独立下载 530,163 字节 ZIP SHA256 `8B7D53C4A84CF469A6D7AB93DA8C3DB17AB9109DA2F626FBAEBF1F9A462704A0`，SHA256SUMS 匹配。DOC/XLS 二进制正向仍未覆盖；T2 按限定范围交付，其他生产版门槛继续待办。
+- 0.30.39/0.30.40 凭据修复随本版本集成交付，下面保留各自变更说明；没有另建对应标签或 Release。
 
 ## 0.30.40 — 2026-12-18
 
