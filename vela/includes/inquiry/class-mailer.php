@@ -702,32 +702,50 @@ final class Vela_Inquiry_Mailer {
     }
 
     private static function background_html(array $inquiry) {
+        $result = self::background_result($inquiry);
+        return self::background_sections_html($result);
+    }
+
+    private static function background_result(array $inquiry) {
         $background = json_decode((string) $inquiry['background_result'], true);
         $background = is_array($background) ? $background : [];
         $result = is_array($background['result'] ?? null) ? $background['result'] : [];
         // Older records stored the background object directly under result.
-        if (is_array($result['background'] ?? null)) $result = $result['background'];
+        return is_array($result['background'] ?? null) ? $result['background'] : $result;
+    }
+
+    private static function background_sections_html(array $result) {
         $facts = is_array($result['facts'] ?? null) ? $result['facts'] : [];
         $not_found = is_array($result['not_found'] ?? null) ? $result['not_found'] : [];
-
         ob_start(); ?>
-        <?php if (!empty($result['verification_status'])) : $labels=['verified'=>'已核实','partial'=>'部分核实','unverified'=>'待核实','unavailable'=>'核实未完成','not_needed'=>'无需核实']; ?>
+        <?php echo self::background_verification_html($result); ?>
+        <?php if ($facts) : ?>
+            <ul><?php foreach ($facts as $fact) : echo self::background_fact_html($fact); endforeach; ?></ul>
+        <?php else : ?><p>暂无已核实背调信息。</p><?php endif; ?>
+        <?php if ($not_found) : ?><p><strong>未找到：</strong><?php echo esc_html(implode('；', $not_found)); ?></p><?php endif; ?>
+        <?php if (!empty($result['risk_labels'])) : ?><p><strong>风险标签：</strong><?php echo esc_html(implode('、', (array)$result['risk_labels'])); ?></p><?php endif; ?>
+        <?php
+        return ob_get_clean();
+    }
+
+    private static function background_verification_html(array $result) {
+        ob_start();
+        if (!empty($result['verification_status'])) : $labels=['verified'=>'已核实','partial'=>'部分核实','unverified'=>'待核实','unavailable'=>'核实未完成','not_needed'=>'无需核实']; ?>
             <p><strong>客户信息核实：</strong><?php echo esc_html($labels[$result['verification_status']] ?? '待核实'); ?>（不影响采购需求意向）</p>
             <p><?php echo esc_html((string)($result['reason'] ?? '')); ?></p>
-        <?php endif; ?>
-        <?php if ($facts) : ?>
-            <ul><?php foreach ($facts as $fact) : ?>
+        <?php endif;
+        return ob_get_clean();
+    }
+
+    private static function background_fact_html($fact) {
+        ob_start(); ?>
                 <li>
                     <?php echo esc_html((string)($fact['value'] ?? '')); ?>
                     <em>（<?php echo esc_html((string)($fact['status'] ?? 'unknown')); ?><?php if (!empty($fact['source_count'])) echo ' · ' . (int)$fact['source_count'] . ' 来源'; ?>）</em>
                     <?php if (!empty($fact['source_url'])) : ?><br><a href="<?php echo esc_url($fact['source_url']); ?>"><?php echo esc_html($fact['source_url']); ?></a><?php endif; ?>
                     <?php if (!empty($fact['snippet'])) : ?><br><small><?php echo esc_html($fact['snippet']); ?></small><?php endif; ?>
                 </li>
-            <?php endforeach; ?></ul>
-        <?php else : ?><p>暂无已核实背调信息。</p><?php endif; ?>
-        <?php if ($not_found) : ?><p><strong>未找到：</strong><?php echo esc_html(implode('；', $not_found)); ?></p><?php endif; ?>
-        <?php if (!empty($result['risk_labels'])) : ?><p><strong>风险标签：</strong><?php echo esc_html(implode('、', (array)$result['risk_labels'])); ?></p><?php endif; ?>
-        <?php
+            <?php
         return ob_get_clean();
     }
 
@@ -767,7 +785,11 @@ final class Vela_Inquiry_Mailer {
         $files = json_decode((string) $inquiry['attachments'], true);
         $paths = [];
         foreach ((array) $files as $file) {
-            if (!empty($file['path']) && file_exists($file['path'])) $paths[] = $file['path'];
+            if (is_array($file)) {
+                // Read legacy files in place; only a durable row migration may move them.
+                $path = Vela_Inquiry_Attachments::path($file, false);
+                if ($path) $paths[] = $path;
+            }
         }
         return $paths;
     }
@@ -806,12 +828,13 @@ final class Vela_Inquiry_Mailer {
         if ($days <= 0) return;
         $rows = $wpdb->get_results($wpdb->prepare("SELECT id, attachments FROM {$wpdb->prefix}vela_inquiries WHERE created_at < %s", $time), ARRAY_A);
         foreach ((array) $rows as $row) {
+            $id = (int) $row['id'];
+            $deleted = $wpdb->delete($wpdb->prefix . 'vela_inquiries', ['id'=>$id, 'attachments'=>$row['attachments']], ['%d','%s']);
+            if (!$deleted) continue;
             $files = json_decode((string) $row['attachments'], true);
             foreach ((array) $files as $file) {
-                if (!empty($file['path']) && file_exists($file['path'])) wp_delete_file($file['path']);
+                if (is_array($file)) Vela_Inquiry_Attachments::delete($file);
             }
-            $id = (int) $row['id'];
-            $wpdb->delete($wpdb->prefix . 'vela_inquiries', ['id'=>$id], ['%d']);
             $wpdb->delete($wpdb->prefix . 'vela_background_checks', ['inquiry_id'=>$id], ['%d']);
             $wpdb->delete($wpdb->prefix . 'vela_assignments', ['inquiry_id'=>$id], ['%d']);
             $wpdb->delete($wpdb->prefix . 'vela_usage_metrics', ['inquiry_id'=>$id], ['%d']);
@@ -819,10 +842,5 @@ final class Vela_Inquiry_Mailer {
         $wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->prefix}vela_logs WHERE created_at < %s", $time));
     }
 }
-
-
-
-
-
 
 

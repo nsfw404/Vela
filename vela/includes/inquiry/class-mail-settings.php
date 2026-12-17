@@ -42,6 +42,10 @@ final class Vela_Inquiry_Mail_Settings {
         return ['api_key','api_secret','oauth_client_secret','smtp_password'];
     }
 
+    private static function stored_credentials() {
+        return array_merge(self::secrets(), ['oauth_access_token','oauth_refresh_token']);
+    }
+
     public static function selected(array $s) {
         if (!empty($s['mail_provider'])) return $s['mail_provider'];
         return ($s['mail_transport'] ?? 'smtp') === 'api' ? ($s['api_provider'] ?? 'brevo') : (!empty($s['smtp_host']) ? 'other_smtp' : 'default');
@@ -77,45 +81,114 @@ final class Vela_Inquiry_Mail_Settings {
         $choice = sanitize_key($post['mail_provider_choice'] ?? self::selected($old));
         if (!isset(self::providers()[$choice])) return new WP_Error('mail_provider_invalid', '请选择有效的邮件服务商。');
         $profiles = self::profiles($old);
+        $clear = !empty($post['mail_clear_credentials']);
+        $connection = self::save_connection($choice, $profiles[$choice] ?? [], $post, $clear);
+        if (is_wp_error($connection)) return $connection;
+        // API keys can cover several senders, so retain the chosen identity per provider.
+        if (!in_array($choice, ['default','other_smtp','gmail','microsoft365','zoho'], true) && isset($post['from_email'])) $connection['from_email'] = sanitize_email(wp_unslash($post['from_email']));
+        if ($clear) $connection = self::clear_connection_credentials($connection);
+        $oauth_changed = self::oauth_configuration_changed($profiles[$choice] ?? [], $connection);
+        // Apply explicit replacement/removal before attempting legacy migration.
+        // Clearing one connection must work without crypto and leave hidden profiles intact.
+        $profiles[$choice] = $connection;
+        if (!$clear) {
+            $migration = self::migrate_legacy_credentials($profiles);
+            if (is_wp_error($migration)) return $migration;
+            $profiles = $migration;
+            $connection = $profiles[$choice];
+        }
+        $format_error = self::credential_format_error($connection);
+        if ($format_error) return $format_error;
+        $provider_error = self::provider_configuration_error($choice, $connection);
+        if ($provider_error) return $provider_error;
+        // Changing an OAuth app invalidates the old grant; never keep a token for a different app.
+        if ($oauth_changed) {
+            $connection = self::clear_oauth_grant($connection);
+        }
+        if ($clear) $connection = self::clear_oauth_grant($connection);
+        $profiles[$choice] = $connection;
+        return array_merge($connection, ['mail_provider'=>$choice, 'mail_connections'=>$profiles, 'mail_transport'=>$choice === 'default' ? 'default' : ($choice === 'other_smtp' ? 'smtp' : 'api'), 'api_provider'=>($choice === 'default' || $choice === 'other_smtp') ? ($old['api_provider'] ?? 'brevo') : $choice]);
+    }
+
+    private static function save_connection($choice, array $stored, array $post, $clear) {
         $defaults = array_intersect_key(Vela_Inquiry_Schema::inquiry_defaults(), array_flip(self::fields()));
-        $connection = array_merge($defaults, $profiles[$choice] ?? []);
-        $fields = $choice === 'default' ? [] : ($choice === 'other_smtp' ? ['smtp_host','smtp_port','smtp_secure','smtp_username','smtp_password'] : ['api_key','api_endpoint','api_domain','api_region','api_channel','api_secret','oauth_client_id','oauth_client_secret','oauth_tenant','oauth_account_id']);
+        $connection = array_merge($defaults, $stored);
+        $fields = self::editable_fields($choice);
         foreach ($fields as $name) {
             $input = $name === 'api_key' ? 'mail_api_key' : $name;
             if (!isset($post[$input])) continue;
             $value = (string) wp_unslash($post[$input]);
             if (in_array($name, self::secrets(), true)) {
-                if ($value !== '') $connection[$name] = Vela_Inquiry_Crypto::encrypt(trim($value));
-            } else {
-                $connection[$name] = $name === 'api_endpoint' ? esc_url_raw($value) : sanitize_text_field($value);
+                if ($clear || $value === '') continue;
+                $encrypted = Vela_Inquiry_Crypto::encrypt(trim($value));
+                if (is_wp_error($encrypted) || !is_string($encrypted) || strpos($encrypted, 'v1:') !== 0) return new WP_Error('credential_encryption_failed', '无法安全保存邮件凭据；旧凭据和其他设置均未改动。');
+                $connection[$name] = $encrypted;
+                continue;
+            }
+            $connection[$name] = $name === 'api_endpoint' ? esc_url_raw($value) : sanitize_text_field($value);
+        }
+        return $connection;
+    }
+
+    private static function editable_fields($choice) {
+        if ($choice === 'default') return [];
+        if ($choice === 'other_smtp') return ['smtp_host','smtp_port','smtp_secure','smtp_username','smtp_password'];
+        return ['api_key','api_endpoint','api_domain','api_region','api_channel','api_secret','oauth_client_id','oauth_client_secret','oauth_tenant','oauth_account_id'];
+    }
+
+    private static function clear_connection_credentials(array $connection) {
+        foreach (self::stored_credentials() as $name) $connection[$name] = '';
+        return $connection;
+    }
+
+    private static function oauth_configuration_changed(array $old, array $connection) {
+        foreach (['oauth_client_id','oauth_client_secret','oauth_tenant','api_region'] as $name) {
+            if (($old[$name] ?? '') !== ($connection[$name] ?? '')) return true;
+        }
+        return false;
+    }
+
+    private static function migrate_legacy_credentials(array $profiles) {
+        foreach ($profiles as $provider_id => $profile) {
+            if (!is_array($profile)) continue;
+            foreach (self::stored_credentials() as $secret_name) {
+                $legacy = $profile[$secret_name] ?? '';
+                if (!Vela_Inquiry_Crypto::is_legacy_plaintext($legacy)) continue;
+                $plain = Vela_Inquiry_Crypto::decrypt($legacy);
+                $encrypted = Vela_Inquiry_Crypto::encrypt($plain);
+                if ($plain === '' || is_wp_error($encrypted) || !is_string($encrypted) || strpos($encrypted, 'v1:') !== 0) return new WP_Error('credential_encryption_failed', '旧版邮件凭据无法安全迁移；原设置未改动。');
+                $profiles[$provider_id][$secret_name] = $encrypted;
             }
         }
-        // API keys can cover several senders, so retain the chosen identity per provider.
-        if (!in_array($choice, ['default','other_smtp','gmail','microsoft365','zoho'], true) && isset($post['from_email'])) $connection['from_email'] = sanitize_email(wp_unslash($post['from_email']));
-        if (!empty($post['mail_clear_credentials'])) {
-            foreach (self::secrets() as $name) $connection[$name] = '';
+        return $profiles;
+    }
+
+    private static function credential_format_error(array $connection) {
+        foreach (self::stored_credentials() as $name) {
+            if (!empty($connection[$name]) && (!is_string($connection[$name]) || strpos($connection[$name], 'v1:') !== 0)) return new WP_Error('credential_format', '邮件凭据格式无效；设置未保存。');
         }
+        return null;
+    }
+
+    private static function provider_configuration_error($choice, array &$connection) {
         if ($choice === 'other_smtp') {
             $connection['smtp_port'] = (int) $connection['smtp_port'];
             if (!in_array($connection['smtp_secure'], ['none','ssl','tls'], true)) return new WP_Error('smtp_secure_invalid', '请选择有效的 SMTP 加密方式。');
             $error = Vela_Inquiry_Mailer::smtp_configuration_error($connection['smtp_port'], $connection['smtp_secure']);
             if ($error !== '') return new WP_Error('smtp_settings_invalid', $error);
             if ($connection['smtp_host'] !== '' && !preg_match('/^[a-zA-Z0-9.-]+$/D', $connection['smtp_host'])) return new WP_Error('smtp_host_invalid', 'SMTP 主机只填写主机名，不包含协议、端口或路径。');
+            return null;
         }
-        if ($choice !== 'default' && $choice !== 'other_smtp' && $connection['api_endpoint'] !== '') {
+        if ($choice !== 'default' && $connection['api_endpoint'] !== '') {
             $url = wp_parse_url($connection['api_endpoint']);
             if (!$url || ($url['scheme'] ?? '') !== 'https' || empty($url['host']) || isset($url['user']) || isset($url['pass'])) return new WP_Error('mail_endpoint_invalid', '邮件 API 地址必须是 HTTPS，且不能包含用户名或密码。');
         }
-        // Changing an OAuth app invalidates the old grant; never keep a token for a different app.
-        foreach (['oauth_client_id','oauth_client_secret','oauth_tenant','api_region'] as $name) {
-            if (($profiles[$choice][$name] ?? '') !== ($connection[$name] ?? '')) {
-                unset($connection['oauth_access_token'], $connection['oauth_refresh_token'], $connection['oauth_expires']);
-                unset($connection['oauth_email']);
-            }
-        }
-        if (!empty($post['mail_clear_credentials'])) unset($connection['oauth_access_token'], $connection['oauth_refresh_token'], $connection['oauth_expires'], $connection['oauth_email']);
-        $profiles[$choice] = $connection;
-        return array_merge($connection, ['mail_provider'=>$choice, 'mail_connections'=>$profiles, 'mail_transport'=>$choice === 'default' ? 'default' : ($choice === 'other_smtp' ? 'smtp' : 'api'), 'api_provider'=>($choice === 'default' || $choice === 'other_smtp') ? ($old['api_provider'] ?? 'brevo') : $choice]);
+        return null;
+    }
+
+    private static function clear_oauth_grant(array $connection) {
+        unset($connection['oauth_access_token'], $connection['oauth_refresh_token'], $connection['oauth_expires'], $connection['oauth_email']);
+        return $connection;
     }
 
     /** Public form data deliberately excludes encrypted and plaintext credentials. */

@@ -55,8 +55,14 @@ final class Vela_SEO_GSC {
     public static function save_service_account($json) {
         $s = self::settings();
         $json = trim((string) $json);
-        $s['gsc_service_account'] = $json === '' ? '' : Vela_Inquiry_Crypto::encrypt($json);
-        update_option('vela_seo_settings', $s);
+        if ($json === '') {
+            $s['gsc_service_account'] = '';
+        } else {
+            $encrypted = Vela_Inquiry_Crypto::encrypt($json);
+            if (is_wp_error($encrypted) || !is_string($encrypted) || strpos($encrypted, 'v1:') !== 0) return new WP_Error('credential_encryption_failed', 'Google 凭据加密失败，原设置保留。');
+            $s['gsc_service_account'] = $encrypted;
+        }
+        return update_option('vela_seo_settings', $s);
     }
 
     private static function b64url($data) {

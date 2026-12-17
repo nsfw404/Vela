@@ -78,11 +78,20 @@ final class Vela_Redis_Cache {
         $s['enabled']=!empty($input['enabled']); $s['tls']=!empty($input['tls']);
         if ($s['host'][0]==='/' && $s['tls']) return new WP_Error('redis_tls','Unix socket 不使用 TLS。');
         if (!empty($input['clear_password'])) $s['password']='';
-        elseif ($s['password']==='') $s['password']=$old['password']??'';
+        elseif ($s['password']==='') {
+            $s['password']=$old['password']??'';
+            if (Vela_Inquiry_Crypto::is_legacy_plaintext($s['password'])) {
+                $legacy = Vela_Inquiry_Crypto::decrypt($s['password']);
+                $encrypted = Vela_Inquiry_Crypto::encrypt($legacy);
+                if ($legacy === '' || is_wp_error($encrypted) || !is_string($encrypted) || strpos($encrypted, 'v1:') !== 0) return new WP_Error('redis_crypto','旧版 Redis 凭据迁移失败，原设置保留。');
+                $s['password'] = $encrypted;
+            }
+            if ($s['password'] !== '' && (!is_string($s['password']) || strpos($s['password'], 'v1:') !== 0)) return new WP_Error('redis_credential_legacy','Redis 凭据格式无效，原设置保留。');
+        }
         else {
-            if (!function_exists('openssl_encrypt')) return new WP_Error('redis_crypto','服务器须启用 OpenSSL 才能保存 Redis 密码。');
-            $s['password']=Vela_Inquiry_Crypto::encrypt($s['password']);
-            if (strpos($s['password'],'v1:')!==0) return new WP_Error('redis_crypto','Redis 密码加密失败，原设置保留。');
+            $encrypted=Vela_Inquiry_Crypto::encrypt($s['password']);
+            if (is_wp_error($encrypted) || !is_string($encrypted) || strpos($encrypted,'v1:')!==0) return new WP_Error('redis_crypto','Redis 密码加密失败，原设置保留。');
+            $s['password']=$encrypted;
         }
         return $s;
     }
