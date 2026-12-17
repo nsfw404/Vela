@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="96" height="44" viewBox="0 0 120 44">
+  <defs>
+    <linearGradient id="ss-sendlayer" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#7568d9"/><stop offset="1" stop-color="#5347b9"/></linearGradient>
+    <linearGradient id="ss-brevo" x1="0" x2="1"><stop stop-color="#13b795"/><stop offset="1" stop-color="#087e79"/></linearGradient>
+  </defs>
+
+  <symbol id="vela-logo-wordpress" viewBox="0 0 120 44">
+    <circle cx="22" cy="22" r="17" fill="#21759b"/><path fill="#fff" d="M11 14c2.4 0 4.1.4 5.2 1.2 1.1.8 1.7 2 1.7 3.5 0 1.8-.9 3.2-2.7 4.1l5.2 9.8h-4.8l-4.1-8.2h-1.3v8.2H6V14h5zm-.8 3.6v3.4h1.3c1.1 0 1.7-.6 1.7-1.7 0-1.1-.6-1.7-1.8-1.7h-1.2z"/><text x="43" y="27" fill="#21759b" font-family="Arial,sans-serif" font-size="12" font-weight="700">WordPress</text>
+  </symbol>
+  <symbol id="vela-logo-sendlayer" viewBox="0 0 120 44">
+    <path fill="url(#ss-sendlayer)" d="M10 11h21v7H18v3h11c3.5 0 6 2.5 6 6s-2.5 6-6 6H9v-7h13c.8 0 1.2-.3 1.2-1s-.4-1-1.2-1H16c-3.8 0-6-2.3-6-6v-1c0-4 2.1-6 6-6z"/><text x="40" y="27" fill="#5c50bf" font-family="Arial,sans-serif" font-size="11" font-weight="700">SendLayer</text>
+  </symbol>
+  <symbol id="vela-logo-smtpcom" viewBox="0 0 120 44">
+    <circle cx="18" cy="22" r="12" fill="#2f557b"/><path fill="#fff" d="M12 18h12v3H16v2h7v3H12v-8z"/><text x="35" y="27" fill="#2f557b" font-family="Arial,sans-serif" font-size="12" font-weight="700">SMTP.com</text>
+  </symbol>
+  <symbol id="vela-logo-brevo" viewBox="0 0 120 44">
+    <path fill="url(#ss-brevo)" d="M10 14h9c7 0 11 3 11 8s-4 8-11 8h-9v-6h8c2 0 3-.7 3-2s-1-2-3-2h-8v-6z"/><circle cx="32" cy="16" r="3" fill="#f28c32"/><text x="40" y="27" fill="#087e79" font-family="Arial,sans-serif" font-size="12" font-weight="700">brevo</text>
+  </symbol>
+  <symbol id="vela-logo-amazon" viewBox="0 0 120 44">
+    <path fill="#232f3e" d="M12 13h5l4 9 4-9h5l-6.4 15h-5.2z"/><path fill="none" stroke="#ff9900" stroke-width="2.5" stroke-linecap="round" d="M12 31c7 4 16 4 24 0"/><path fill="#ff9900" d="m34 28 4 2-4 3z"/><text x="43" y="27" fill="#232f3e" font-family="Arial,sans-serif" font-size="9" font-weight="700">Amazon SES</text>
+  </symbol>
+  <symbol id="vela-logo-elasticemail" viewBox="0 0 120 44">
+    <path fill="#ef6b43" d="M10 12h22v6H17v3h12v5H17v3h15v6H10z"/><text x="38" y="27" fill="#ef6b43" font-family="Arial,sans-serif" font-size="10" font-weight="700">Elastic Email</text>
+  </symbol>
+  <symbol id="vela-logo-google" viewBox="0 0 120 44">
+    <path fill="#4285f4" d="M31 22c0-1.1-.1-2.1-.3-3H18v5.7h7.3c-.3 1.8-1.3 3.3-2.8 4.3v3.6h4.6c2.7-2.5 3.9-6.1 3.9-10.6z"/><path fill="#34a853" d="M18 35c3.8 0 7-1.3 9.3-3.6l-4.6-3.6c-1.3.9-2.8 1.4-4.7 1.4-3.6 0-6.7-2.5-7.8-5.8H5.4V27c2.3 4.8 7 8 12.6 8z"/><path fill="#fbbc05" d="M10.2 23.4c-.3-.9-.5-1.8-.5-2.7s.2-1.9.5-2.7v-3.6H5.4C4.5 16.1 4 18.3 4 20.7s.5 4.6 1.4 6.3z"/><path fill="#ea4335" d="M18 12.1c2.1 0 4 .7 5.5 2.1l4.1-4.1C25 7.7 21.8 6.3 18 6.3c-5.6 0-10.3 3.2-12.6 8l4.8 3.6c1.1-3.3 4.2-5.8 7.8-5.8z"/><text x="38" y="27" fill="#4285f4" font-family="Arial,sans-serif" font-size="11" font-weight="700">Gmail</text>
+  </symbol>
+  <symbol id="vela-logo-mailgun" viewBox="0 0 120 44">
+    <path fill="#e85b3b" d="M10 31V15h5v6c1.5-4.7 4.5-7 9-7 4.8 0 7 3 7 8v9h-5v-8c0-3-1.2-4.6-3.7-4.6-4 0-7.3 3.2-7.3 8.6V31h-5z"/><text x="38" y="27" fill="#e85b3b" font-family="Arial,sans-serif" font-size="12" font-weight="700">mailgun</text>
+  </symbol>
+  <symbol id="vela-logo-mailjet" viewBox="0 0 120 44">
+    <path fill="#7667e8" d="M11 30c0-8 4-15 12-18l4 4c-5 2-8 6-9 11 2-2 4-3 7-3 4 0 7 2 7 6H11z"/><text x="39" y="27" fill="#7667e8" font-family="Arial,sans-serif" font-size="12" font-weight="700">mailjet</text>
+  </symbol>
+  <symbol id="vela-logo-mailersend" viewBox="0 0 120 44">
+    <path fill="#438fe1" d="M9 31V14h5v5c1.4-3.4 3.7-5 6.9-5 3.1 0 5.2 1.5 6.2 4.4 1.6-2.9 4-4.4 7-4.4 4.4 0 6.9 2.7 6.9 7.9V31h-5v-7.4c0-3-1.2-4.6-3.6-4.6-2.6 0-4.1 1.8-4.1 5.1V31h-5v-7.4c0-3-1.2-4.6-3.6-4.6-2.6 0-4.1 1.8-4.1 5.1V31z"/><text x="48" y="27" fill="#438fe1" font-family="Arial,sans-serif" font-size="9" font-weight="700">MailerSend</text>
+  </symbol>
+  <symbol id="vela-logo-mandrill" viewBox="0 0 120 44">
+    <path fill="#f3aa25" d="M9 14h6v6c1-4 3-6 6-6v5c-4 0-6 2-6 7v5H9V14z"/><path fill="#75469b" d="M22 14h6v17h-6z"/><text x="33" y="27" fill="#75469b" font-family="Arial,sans-serif" font-size="11" font-weight="700">Mandrill</text>
+  </symbol>
+  <symbol id="vela-logo-microsoft" viewBox="0 0 120 44">
+    <path fill="#f25022" d="M8 9h11v11H8z"/><path fill="#7fba00" d="M21 9h11v11H21z"/><path fill="#00a4ef" d="M8 22h11v11H8z"/><path fill="#ffb900" d="M21 22h11v11H21z"/><text x="39" y="27" fill="#5f6368" font-family="Arial,sans-serif" font-size="11" font-weight="700">Microsoft 365</text>
+  </symbol>
+  <symbol id="vela-logo-postmark" viewBox="0 0 120 44">
+    <path fill="#576574" d="M10 13h18c4 0 7 3 7 7s-3 7-7 7h-6v5h-6v-5h-6zm6 5v4h11c1 0 2-.8 2-2s-1-2-2-2z"/><text x="40" y="27" fill="#576574" font-family="Arial,sans-serif" font-size="11" font-weight="700">Postmark</text>
+  </symbol>
+  <symbol id="vela-logo-resend" viewBox="0 0 120 44">
+    <path fill="#1f2937" d="M10 30V14h5v4c1.2-2.8 3.4-4.3 6.6-4.3v5.1c-4.3-.2-6.6 1.5-6.6 5.8V30z"/><text x="27" y="27" fill="#1f2937" font-family="Arial,sans-serif" font-size="12" font-weight="700">Resend</text>
+  </symbol>
+  <symbol id="vela-logo-sendgrid" viewBox="0 0 120 44">
+    <path fill="#2d6cdf" d="M9 13h8v8H9zm10 0h8v8h-8zM9 23h8v8H9zm10 0h8v8h-8zm10-10h8v8h-8z"/><text x="44" y="27" fill="#2d6cdf" font-family="Arial,sans-serif" font-size="11" font-weight="700">SendGrid</text>
+  </symbol>
+  <symbol id="vela-logo-smtp2go" viewBox="0 0 120 44">
+    <path fill="#4c8795" d="M10 13h21v6H16v2h10c4 0 6 2 6 5s-2 5-6 5H10v-6h14c1 0 2-.3 2-1s-1-.9-2-.9H16c-4 0-6-2.2-6-5.6V13z"/><text x="39" y="27" fill="#4c8795" font-family="Arial,sans-serif" font-size="11" font-weight="700">SMTP2GO</text>
+  </symbol>
+  <symbol id="vela-logo-sparkpost" viewBox="0 0 120 44">
+    <path fill="#f06a45" d="M11 12h20v6H17v3h9c4 0 6 2 6 5s-2 6-6 6H11v-6h12c1 0 2-.4 2-1s-1-1-2-1h-6c-4 0-6-2-6-6z"/><text x="39" y="27" fill="#f06a45" font-family="Arial,sans-serif" font-size="11" font-weight="700">SparkPost</text>
+  </symbol>
+  <symbol id="vela-logo-zoho" viewBox="0 0 120 44">
+    <path fill="#e34b36" d="M10 14h22v5L18 27h14v5H10v-5l14-8H10z"/><text x="39" y="27" fill="#e34b36" font-family="Arial,sans-serif" font-size="11" font-weight="700">Zoho Mail</text>
+  </symbol>
+  <symbol id="vela-logo-smtp" viewBox="0 0 120 44">
+    <rect x="8" y="11" width="28" height="22" rx="4" fill="#64748b"/><path fill="#fff" d="m12 16 10 8 10-8v-1H12zm0 3v10h20V19l-10 8z"/><text x="43" y="27" fill="#64748b" font-family="Arial,sans-serif" font-size="12" font-weight="700">SMTP</text>
+  </symbol>
+  <symbol id="vela-logo-generic" viewBox="0 0 120 44">
+    <circle cx="21" cy="22" r="13" fill="#64748b"/><path fill="#fff" d="m14 18 7 5 7-5v9H14z"/><text x="41" y="27" fill="#64748b" font-family="Arial,sans-serif" font-size="11" font-weight="700">Email API</text>
+  </symbol>
+</svg>
+
+

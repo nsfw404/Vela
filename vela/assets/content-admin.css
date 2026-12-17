@@ -1,0 +1,24 @@
+.vela-content{color:#334155;font-size:13px;line-height:1.65}
+.vela-content [hidden]{display:none!important}
+.vela-content-layout{display:grid;grid-template-columns:240px minmax(0,1fr);gap:24px;align-items:start}
+.vela-content-sidebar{padding:24px}.vela-content-sidebar h2{font-size:15px;margin:0 0 16px}
+.vela-content-sidebar nav{display:grid;gap:4px}.vela-content-sidebar nav a{display:block;padding:10px 12px;border-radius:8px;text-decoration:none;color:#475569}
+.vela-content-sidebar nav a[aria-current=page]{background:#eff6ff;color:#1d4ed8}.vela-content-sidebar nav a:hover{background:#f1f5f9}
+.vela-content-sidebar small{display:block;font-size:12px;color:#5b6b82;overflow-wrap:anywhere}
+.vela-content-form{display:grid;gap:24px;min-width:0}.vela-content-toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.vela-content-toolbar>h2,.vela-content-toolbar>strong{margin-right:auto}.vela-content-toolbar h2{font-size:18px;margin-top:0;margin-bottom:0}
+.vela-content-presets{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.vela-content-presets>span{margin-right:8px;color:#64748b}
+.vela-content-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 24px}.vela-content label:not(.vela-content-checkbox){display:block;font-weight:600;margin-bottom:8px}
+.vela-content input:not([type=checkbox],[type=hidden]),.vela-content select,.vela-content textarea{width:100%;max-width:100%}.vela-content label>input:not([type=checkbox]),.vela-content label>select,.vela-content label>textarea{margin-top:8px}
+.vela-content-checkbox,.vela-content-switches label{display:flex!important;align-items:center;gap:8px;font-weight:500!important}.vela-content-checkbox{margin:10px 0}.vela-content-switches{padding-top:8px}
+.vela-field-definition{border:1px solid #e2e8f0;border-radius:8px;padding:16px;margin-top:16px;background:#f8fafc}.vela-field-definition>.vela-content-toolbar{margin-bottom:16px}.vela-field-definition .vela-content-toolbar>div{display:flex;gap:6px}
+.vela-fields-empty{color:#5b6b82;margin:20px 0 0}#vela-field-definitions:not(:empty)+.vela-fields-empty{display:none}.vela-field-choices{grid-column:1/-1}
+.vela-content-vars{margin:16px 0;color:#5b6b82;font-size:12px;line-height:2.2;overflow-wrap:anywhere}.vela-content-vars code{background:#eff6ff;color:#2563eb;display:inline-block;border-radius:5px;padding:1px 5px;margin:2px;font-size:12px;line-height:1.8}.vela-template-label{margin-top:22px}
+.vela-entry-fields{padding:10px 6px}.vela-entry-field{border-bottom:1px solid #e8edf4;padding:16px 0}.vela-entry-field:first-of-type{padding-top:0}.vela-entry-field>label{font-size:13px;font-weight:600;margin-bottom:8px!important}.vela-required{color:#b91c1c}
+.vela-entry-group{margin-bottom:24px}.vela-entry-group>h3{padding:10px 12px;background:#eff6ff;color:#1d4ed8;border-radius:6px;margin:0 0 12px}
+.vela-media-preview{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:12px}.vela-media-item{display:flex;align-items:center;gap:8px;border:1px solid #e2e8f0;background:#f8fafc;padding:8px;border-radius:8px;max-width:100%}.vela-media-item img{width:64px;height:64px;object-fit:cover;border-radius:4px}.vela-media-item span{max-width:180px;overflow-wrap:anywhere}
+.vela-spec-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) auto;gap:10px;margin-bottom:10px}.vela-spec-editor [data-add-spec]{margin-top:4px}
+@media(max-width:1000px){.vela-content-layout{grid-template-columns:1fr}.vela-content-sidebar nav{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}}
+@media(max-width:600px){.vela-content-grid{grid-template-columns:1fr}.vela-content-layout{gap:16px}.vela-field-definition{padding:16px}.vela-content .ss-card-body{padding:16px}.vela-spec-row{grid-template-columns:minmax(0,1fr) auto}.vela-spec-row input:first-child{grid-column:1/-1}.vela-content-form>.ss-form-actions{align-items:center;row-gap:8px}.vela-content-form>.ss-form-actions>span{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vela-content-form>.ss-form-actions>label{display:flex!important;align-items:center;gap:8px;margin:0;white-space:nowrap;font-size:12px;color:#5b6b82}.vela-content-form>.ss-form-actions>label>input{width:180px;margin:0!important}.vela-content-form>.ss-form-actions button{width:100%}}
+.vela-content-form>.ss-form-actions>label{display:flex!important;align-items:center;gap:8px;margin:0!important;white-space:nowrap;font-size:12px;color:#5b6b82}
+.vela-content-form>.ss-form-actions>label>input{width:180px!important;margin:0!important}
+.vela-content-form>.ss-form-actions>span{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

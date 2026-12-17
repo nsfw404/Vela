@@ -1,0 +1,75 @@
+#vela-seo-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    flex: none;
+    height: 32px;
+    padding: 0 9px;
+    border: 1px solid #c3c4c7;
+    border-radius: 4px;
+    background: white;
+    color: #1e1e1e;
+    font: 600 13px/1 system-ui, sans-serif;
+    cursor: pointer;
+}
+#vela-seo-toggle::before { content: '\f179'; font: 17px/1 dashicons; }
+#vela-seo-toggle:hover, #vela-seo-toggle[aria-expanded=true] {
+    color: white;
+    background: var(--wp-admin-theme-color, #2271b1);
+    border-color: transparent;
+}
+#vela-seo-toggle:focus-visible, .vela-seo-panel-head button:focus-visible { outline: 2px solid #2271b1; outline-offset: 2px; }
+#wpadminbar #wp-admin-bar-vela-seo { display: block; }
+#wpadminbar #vela-seo-toggle { border: 0; color: white; background: transparent; height: 32px; }
+#wpadminbar #vela-seo-toggle[aria-expanded=true], #wpadminbar #vela-seo-toggle:hover { background: #2271b1; }
+#vela_seo[popover]:not(:popover-open), #vela_seo[popover] > .postbox-header { display: none !important; }
+#vela_seo[popover]:popover-open {
+    display: block !important;
+    position: fixed;
+    inset: var(--vela-seo-top) 0 0 auto;
+    margin: 0;
+    padding: 0;
+    width: min(440px, 100vw);
+    min-width: 0;
+    height: calc(100dvh - var(--vela-seo-top));
+    max-height: none;
+    box-sizing: border-box;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scroll-padding-top: 68px;
+    background: white;
+    border: 0;
+    border-inline-start: 1px solid #ddd;
+    box-shadow: -6px 5px 20px #0001;
+    color: #1e1e1e;
+}
+#vela_seo[popover] > .inside { display: block !important; margin: 0; padding: 0; }
+#vela_seo[popover] .vela-seo-panel-head {
+    display: flex;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    align-items: center;
+    justify-content: space-between;
+    background: white;
+    border-bottom: 1px solid #ddd;
+    padding: 10px 16px;
+    font-size: 15px;
+}
+.vela-seo-panel-head button { background: transparent; color: inherit; border: 0; padding: 6px; cursor: pointer; }
+#vela_seo[popover] .ss-embedded { padding: 16px 20px; overflow-wrap: anywhere; }
+#vela_seo[popover] .vela-seo-index-options summary { cursor: pointer; font-weight: 600; }
+#vela_seo[popover] .vela-seo-index-options[open] summary { margin-bottom: 12px; }
+#vela_seo[popover] :is(input, select, textarea) { max-width: 100%; }
+/* Keep the form mounted even when SEO is the only metabox. */
+.edit-post-meta-boxes-main:has(#vela_seo[popover]):not(:has(.postbox:not(#vela_seo))) {
+    height: 0 !important;
+    min-height: 0 !important;
+    overflow: hidden;
+}
+@media (max-width: 782px) {
+    #vela-seo-toggle::before { display: none; }
+    #vela-seo-toggle { padding: 0 5px; font-size: 12px; }
+    #wpadminbar #vela-seo-toggle { height: 46px; }
+}

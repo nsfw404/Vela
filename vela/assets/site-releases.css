@@ -1,0 +1,37 @@
+.ss-admin .vela-release-shell{max-width:1440px;width:100%;margin:auto;padding:0 24px;min-width:0}
+.ss-admin .vela-release-card{padding:24px;margin:20px 0;min-width:0;overflow-wrap:anywhere}
+.ss-admin .vela-release-card h2,.ss-admin .vela-release-card h3{margin-top:0}
+.vela-release-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:16px 0}
+.vela-release-actions a[aria-current="page"]{font-weight:600;border-color:#2563eb;box-shadow:inset 0 -2px 0 #2563eb}
+.vela-release-table{overflow:auto;max-width:100%;border:1px solid #d8e0eb;border-radius:8px}
+.vela-release-table table{min-width:540px;border:0}
+.vela-release-table th,.vela-release-table td{padding:12px 16px;vertical-align:middle;text-align:left}
+.vela-release-table td:first-child{width:58px}
+.vela-release-history{padding:18px 0;border-top:1px solid #e2e8f0}
+.vela-release-history code{white-space:nowrap}
+.ss-admin .vela-backup-hash{white-space:normal;overflow-wrap:anywhere;word-break:break-all}
+.ss-admin #vela-backup-file{max-width:100%;box-sizing:border-box}
+.ss-admin #vela-restore-file{max-width:100%;box-sizing:border-box}
+.ss-admin #vela-content-backup-file{max-width:100%;box-sizing:border-box}
+.ss-admin .vela-bundle-file{max-width:100%;box-sizing:border-box}
+.vela-backup-report{margin:0;background:#f0f0f1;padding-bottom:24px}
+.vela-backup-report .vela-release-table table{border-collapse:collapse;width:100%}
+.vela-backup-report .vela-release-table th,.vela-backup-report .vela-release-table td{border-bottom:1px solid #e2e8f0}
+.ss-admin .vela-diff{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;max-height:360px;overflow:auto;padding:16px;background:#f8fafc;border:1px solid #d8e0eb;border-radius:8px;font:13px/1.7 Consolas,monospace;tab-size:2}
+.vela-diff code{background:transparent;padding:0;font:inherit;white-space:inherit}
+.vela-diff del{background:#ffe4e6;color:#9f1239;text-decoration:line-through}
+.vela-diff ins{background:#dcfce7;color:#166534;text-decoration:none;border-bottom:1px solid #16a34a}
+.vela-diff-group{margin:24px 0;padding-top:18px;border-top:1px solid #e2e8f0;min-width:0}
+.vela-content-change{margin:10px 0;border:1px solid #d8e0eb;border-radius:8px;min-width:0}
+.vela-content-change>summary{padding:12px;cursor:pointer;overflow-wrap:anywhere}
+.vela-content-change>summary b{display:inline-block;margin-right:6px;font-size:12px;color:#475569}
+.vela-change-values{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:0 12px 12px;min-width:0}
+.vela-change-values>div{min-width:0}
+.ss-admin .vela-change-values h4{margin:0 0 6px;font-size:12px;color:#64748b}
+.ss-admin .vela-change-values pre{max-height:260px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;background:#f8fafc;color:#334155;border:1px solid #d8e0eb;padding:12px;font:13px/1.7 Consolas,monospace}
+.vela-change-values del{background:#ffe4e6;color:#9f1239}
+.vela-change-values ins{background:#dcfce7;color:#166534;text-decoration:none}
+@media(max-width:782px){.vela-change-values{grid-template-columns:minmax(0,1fr)}}
+/* Match the WordPress admin's native document transitions on standalone reports too. */
+@media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}
+@media(max-width:782px){.ss-admin .vela-release-shell{padding:0 12px}.ss-admin .vela-release-card{padding:16px}.ss-admin .vela-release-actions .button{max-width:100%;white-space:normal;height:auto;min-height:40px;padding-top:8px;padding-bottom:8px;text-align:center}}

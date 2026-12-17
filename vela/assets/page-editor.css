@@ -1,0 +1,36 @@
+#vela-safe-html-editor .vela-code-controls {
+    padding: 16px;
+    margin: 0 0 16px;
+    scroll-margin-top: 120px;
+}
+#vela-safe-html-editor .vela-recovery { margin: 8px 0 14px; }
+#vela-safe-html-editor .vela-recovery summary { cursor: pointer; font-weight: 600; margin-bottom: 8px; }
+#vela-safe-html-editor [data-vela-new-page],
+#vela-safe-html-editor #vela-page-seo-state[data-pending] { color: #92400e; }
+#vela-safe-html-editor .vela-editor-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+#vela-safe-html-editor .vela-editor-tools input { width: 14em; max-width: 100%; }
+#vela-safe-html-editor > label { display: block; margin: 16px 0 6px; font-weight: 600; }
+#vela-safe-html-editor [hidden] { display: none !important; }
+#vela-safe-html-editor .CodeMirror {
+    height: clamp(240px, 45vh, 520px);
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    line-height: 1.6;
+    font-size: 13px;
+}
+#vela-safe-html-editor .CodeMirror pre.CodeMirror-line,
+#vela-safe-html-editor .CodeMirror pre.CodeMirror-line-like {
+    background: transparent;
+    border: 0;
+    color: inherit;
+    margin: 0;
+    padding: 0 4px;
+    font: inherit;
+    white-space: pre;
+    overflow: visible;
+    overflow-wrap: normal;
+}
+#vela-safe-html-editor #vela_page_css, #vela-safe-html-editor #vela_page_js { height: 260px; }
+#vela-safe-html-editor #vela-page-history-panel { margin-top: 16px; }
+#vela-safe-html-editor .vela-page-export { margin-top: 12px; }
+#vela-safe-html-editor #vela-code-confirmation { border: 1px solid #b45309; }

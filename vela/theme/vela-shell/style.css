@@ -1,0 +1,17 @@
+/*
+Theme Name: Vela Theme
+Description: Vela 配套主题。只输出文档骨架（wp_head / wp_body_open / wp_footer），页眉页脚、页面、文章、归档、404 全部由 Vela 插件渲染。请勿在此主题中添加样式。
+Author: 林凌
+Version: 1.1.0
+Requires at least: 6.0
+Requires PHP: 8.0
+License: GNU General Public License v2 or later
+Text Domain: vela-shell
+*/
+
+/* 兜底样式：插件未启用时保证基本可读。插件启用后会被全局 CSS 完全覆盖。 */
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  color: #0f172a;
+}
