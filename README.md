@@ -29,6 +29,7 @@ GitHub 自动生成的 Source code 压缩包用于阅读源码。直接安装请
 ## 当前边界
 
 当前为 0.30.x 预发布阶段。内容恢复为 Beta，生产使用前须备份数据库和媒体；完整升级/回滚矩阵、第三方插件和外部 AI/邮件/CDN 联调尚未全部完成。
+2026-12-18 补充本机合成验收：三资源预览/回滚 HTTP91项、`.20↔.42` 升级重装及导出恢复63项、缓存20场景128项、三轮主线含浏览器128项、Yoast SEO29.1 唯一元数据输出通过。三轮地址/9张截图及合成恢复导出已在私有开发档案留存。缓存验证只对合成路由审计了已知核心查询回调；不是任意第三方查询的兼容承诺。浏览器截图与 DOM 几何已记录，未做人工图像视觉判读。最终1.0升级、文档独立演练及权限DoD裁决仍未完成，保持预发布。
 0.30.41 附件真实 HTTP 154/154、恢复、隔离 ZIP 安装及公开 CI/Release 下载核验已通过；530,163 字节 ZIP SHA256 为 `8B7D53C4A84CF469A6D7AB93DA8C3DB17AB9109DA2F626FBAEBF1F9A462704A0`。DOC/XLS 二进制正向样本仍未覆盖，内容检查不等于完整恶意文件检测。0.30.39/0.30.40 凭据修复随 0.30.41 集成，没有另建对应标签或 Release。
 0.30.42 T3 使用非 autoload options：新 IP key 为 `vela_inquiry_rate_v1_ip_` + `sha256(canonicalIP)`，JSON schema 1 保存 count/Unix expiry；每站/IP `GET_LOCK` 最多等待 2 秒，使用 `CONNECTION_ID()` SQL fence，`rate_window>=60` 秒、`rate_limit>=1` 次。canonical IP 单次解析，400/429/503 fail-closed 分层；正常获准续期，拒绝不续期，重复/附件/DB 失败不退款；cap 4096、cleanup 100、DB version 4。32 个并发 HTTP 请求验得精确 5 成功/27 限流；真实 MySQL 锁竞争、故障和拒绝副作用检查通过。外部持久对象缓存未测试；旧 workers 需排空，旧大窗口不保证无损迁移。公开版本和安装包以 GitHub Release 实际状态为准。
 公开 [v0.30.42 预发布](https://github.com/nsfw404/Vela/releases/tag/v0.30.42) 的 533,636 字节 ZIP 已独立下载逐字节匹配，SHA256 `9757D2885152664E7C30DC943B746A6187660F241595C7E57391DBF36968BF38`；83 字节 SHA256SUMS 匹配。main CI `50132590849`、tag CI `50133337171` 的 PHP 8.0/8.2/8.3 语法及发布流程通过，不代表其他运行时组合已实测。
