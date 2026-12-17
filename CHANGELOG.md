@@ -2,6 +2,8 @@
 
 ## 0.30.42 — 2026-12-18
 
+- 后续验收（不改插件/ZIP）：本机真实三资源预览/回滚91项、旧版往返恢复63项、缓存20场景128项、主线三轮含浏览器128项、Yoast SEO29.1隔离共存通过；完整1.0门槛仍未闭环，保持预发布。逐轮截图/URL、合成导出、环境和开发证据仅存私有开发档案。
+
 - T3 匿名询盘原子限流：非 autoload options 的新 IP key 为 `vela_inquiry_rate_v1_ip_` + `sha256(canonicalIP)`；JSON schema 1 保存 count 与 Unix expiry；`GET_LOCK` 最多等待 2 秒、`CONNECTION_ID()` fence，锁/连接/DB/容量/未知异常 503 fail closed；`rate_window>=60` 秒、`rate_limit>=1` 次。
 - canonical IP 只解析一次；缺失/非法地址 400，超限 429；附件、询盘、日志、分配和队列前拒绝，拒绝无副作用。
 - 正常获准按当前 window 续期，允许静默清零/重置；拒绝不续期，重复/附件/DB 失败不退款；cap 4096、cleanup 100 挂 `vela_cleanup`，DB version 4。
