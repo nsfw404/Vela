@@ -182,7 +182,7 @@ final class Vela_Content_Bundle {
     }
     public static function decode($json) {
         try{if(!is_string($json)||strlen($json)>self::MAX_BYTES||!Vela_Backup_JSON::shape($json,1000000,16))throw new RuntimeException('完整内容包JSON超限、重复键或结构无效。');$a=json_decode($json,true,20);
-            if(!self::keys($a,['format','schema','exported_at','vela_version','source','payload','checksum'])||$a['format']!==self::FORMAT||$a['schema']!==1||!is_string($a['checksum'])||!is_string($a['source'])||!preg_match('/^[a-f0-9]{64}$/D',$a['source'])||!is_string($a['vela_version'])||!preg_match('/^[0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,4}$/D',$a['vela_version'])||!is_string($a['exported_at']))throw new RuntimeException('完整内容包格式不支持。');
+            if(!self::keys($a,['format','schema','exported_at','vela_version','source','payload','checksum'])||$a['format']!==self::FORMAT||$a['schema']!==1||!is_string($a['checksum'])||!is_string($a['source'])||!preg_match('/^[a-f0-9]{64}$/D',$a['source'])||!is_string($a['vela_version'])||!preg_match('/^[0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,4}(?:-rc[1-9][0-9]*)?$/D',$a['vela_version'])||!is_string($a['exported_at']))throw new RuntimeException('完整内容包格式不支持。');
             $date=DateTimeImmutable::createFromFormat('!Y-m-d\TH:i:s\Z',$a['exported_at'],new DateTimeZone('UTC'));if(!$date||$date->format('Y-m-d\TH:i:s\Z')!==$a['exported_at'])throw new RuntimeException('导出时间无效。');$copy=$a;unset($copy['checksum']);if(!hash_equals(self::hash($copy),$a['checksum']))throw new RuntimeException('完整内容包SHA256校验失败。');self::validate($a['payload']);self::references($a['payload']);return $a;
         }catch(Throwable $e){return self::error($e->getMessage());}
     }

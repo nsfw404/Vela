@@ -56,5 +56,9 @@ jobs:
             cmp dist/SHA256SUMS.txt existing/SHA256SUMS.txt
             cmp "dist/vela-${TAG#v}.zip" "existing/vela-${TAG#v}.zip"
           else
-            gh release create "$TAG" dist/*.zip dist/SHA256SUMS.txt --verify-tag --title "Vela ${TAG#v}" --notes-file "releases/${TAG#v}.md" --prerelease
+            prerelease=()
+            if [[ "$TAG" == v0.* || "$TAG" == *-* ]]; then
+              prerelease=(--prerelease)
+            fi
+            gh release create "$TAG" dist/*.zip dist/SHA256SUMS.txt --verify-tag --title "Vela ${TAG#v}" --notes-file "releases/${TAG#v}.md" "${prerelease[@]}"
           fi
