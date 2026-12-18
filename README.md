@@ -5,6 +5,8 @@
 
 当前版本：**1.0.0**。正式包已在本机 PHP 8.3.37 / WordPress 7.2 / MySQL 8.4.13 完成安装、权限、升级和回滚路径验收；外部持久对象缓存未测试。WordPress **6.0+**，PHP **8.0+**。其他未执行组合不视为已验证。
 
+主分支另含尚未打包的 AI 兼容性修复：OpenAI 兼容服务的 Base URL 缺少 `/v1` 时自动补齐，模型发现与聊天请求使用同一规则；已填写 `/v1` 时不重复添加。该修复不在现有 1.0.0 Release 安装包内。
+
 ## 安装
 
 1. 从 [GitHub Releases](https://github.com/nsfw404/Vela/releases) 下载 `vela-<版本>.zip`，并核对随附 `SHA256SUMS.txt`。

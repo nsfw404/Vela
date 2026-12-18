@@ -34,7 +34,10 @@ final class Vela_Inquiry_AI {
 
     public static function endpoint($base, $provider, $resource) {
         $base = preg_replace('~(?<!:)/{2,}~', '/', rtrim(trim((string) $base), '/'));
-        if ($provider === 'claude' && !preg_match('~/v1$~', $base)) $base .= '/v1';
+        // OpenAI-compatible gateways conventionally expose both /models and
+        // /chat/completions below /v1. Keep the configured root ergonomic while
+        // avoiding a duplicate prefix when the user already entered it.
+        if (in_array($provider, ['openai', 'claude'], true) && !preg_match('~/v1$~', $base)) $base .= '/v1';
         return $base . '/' . $resource;
     }
 
@@ -646,7 +649,6 @@ TXT;
         return ($retry_error ? "上一次输出未通过校验，原因：{$retry_error}。请修正并严格输出 JSON。\n\n" : '') . $json;
     }
 }
-
 
 
 
