@@ -1,2 +1,5 @@
 vela/includes/class-page-cache.php : security/cookie-secure-flag # 人工核对270行只扫描响应头是否有Set-Cookie并据此绕过缓存；不是创建Cookie，不存在此规则指称的Secure/HttpOnly设置点。
 vela/includes/seo/class-metadata.php : php/extract # 人工核对output_head使用本类context()固定compact字段并传EXTR_SKIP，非请求数组，现有变量不会被覆盖；保留后续替换extract的维护项。冻结迁移字节守卫约束本豁免。
+vela/includes/class-code-backup.php : maintainability/max-cyclomatic-complexity # 本轮仅调整严格 rcN 版本正则；decode 是已完成验收的历史备份格式解析器，复杂度改造会扩大冻结数据格式风险，留作后续可分步重构。
+vela/includes/class-content-backup.php : maintainability/max-cyclomatic-complexity # 本轮仅调整严格 rcN 版本正则；decode 是已完成验收的历史备份格式解析器，复杂度改造会扩大冻结数据格式风险，留作后续可分步重构。
+vela/includes/class-content-bundle.php : maintainability/max-cyclomatic-complexity # 本轮仅调整严格 rcN 版本正则；validate 是已完成验收的历史内容包校验器，复杂度改造会扩大冻结格式风险，留作后续可分步重构。

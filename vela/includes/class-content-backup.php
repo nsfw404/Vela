@@ -194,7 +194,7 @@ final class Vela_Content_Backup {
             || !self::keys($archive, ['format','schema','exported_at','vela_version','source','payload','checksum'])
             || $archive['format'] !== self::FORMAT || $archive['schema'] !== self::SCHEMA
             || !is_string($archive['exported_at']) || !preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$/D', $archive['exported_at'])
-            || !is_string($archive['vela_version']) || !preg_match('/^[0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,4}$/D', $archive['vela_version'])
+            || !is_string($archive['vela_version']) || !preg_match('/^[0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,4}(?:-rc[1-9][0-9]*)?$/D', $archive['vela_version'])
             || !is_string($archive['source']) || !preg_match('/^[a-f0-9]{64}$/D', $archive['source'])
             || !is_string($archive['checksum']) || !preg_match('/^[a-f0-9]{64}$/D', $archive['checksum']) || !is_array($archive['payload'])) return self::error('内容备份格式或版本不支持。');
         $date = DateTimeImmutable::createFromFormat('!Y-m-d\TH:i:s\Z', $archive['exported_at'], new DateTimeZone('UTC'));
