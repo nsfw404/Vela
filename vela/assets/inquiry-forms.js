@@ -19,7 +19,11 @@
         upload_count: 'Too many attachments. Please choose fewer files.',
         upload_error: 'An attachment could not be uploaded.',
         rate_limited: 'Too many enquiries. Please wait a few minutes before trying again.',
-        duplicate_inquiry: 'We already have a matching enquiry. Please email us to add more details.'
+        duplicate_inquiry: 'We already have a matching enquiry. Please email us to add more details.',
+        captcha_required: 'Please complete the human verification before submitting.',
+        captcha_invalid: 'The human verification expired or failed. Please try again.',
+        captcha_unavailable: 'The human verification service is temporarily unavailable. Please try again later.',
+        captcha_unconfigured: 'Human verification is not configured correctly. Please contact the site administrator.'
     };
     const names = ['name', 'email', 'phone', 'company', 'country', 'website', 'message', 'subject'];
     const prefix = 'vela:inquiry:' + location.pathname + ':';
@@ -97,6 +101,15 @@
                 if (back) event.formData.set('_wp_http_referer', back.split('#')[0] + location.hash);
             });
             form.addEventListener('submit', event => {
+                const captchaFields = {turnstile:'cf-turnstile-response',hcaptcha:'h-captcha-response',recaptcha:'g-recaptcha-response'};
+                const captchaField = captchaFields[form.dataset.velaCaptcha];
+                const captchaToken = captchaField ? form.elements.namedItem(captchaField) : null;
+                if (captchaField && (!captchaToken || !captchaToken.value.trim())) {
+                    event.preventDefault();
+                    event.stopImmediatePropagation();
+                    show(form, 'Verification required', messages.captcha_required);
+                    return;
+                }
                 const preview = form.dataset.velaFormState === 'preview' || location.protocol === 'file:'
                     || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)
                     || !!document.querySelector('body[data-yv-lan-preview],body[data-yv-blog-local-preview],body[data-yv-article-local-preview]')
