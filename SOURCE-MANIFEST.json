@@ -269,7 +269,7 @@
   },
   {
     "path": "vela/includes/inquiry/class-admin.php",
-    "sha256": "b848b0fc29934c6576957fa2f5556e3814475fd743eeca78fcb323ac4f9c4469"
+    "sha256": "68f015b4e68a70c0246a0bcef185b3bb33dbc6bc3dc6f1046e06e8836b452851"
   },
   {
     "path": "vela/includes/inquiry/class-ai.php",
@@ -289,7 +289,7 @@
   },
   {
     "path": "vela/includes/inquiry/class-form-renderer.php",
-    "sha256": "b1c50033bc59f0adb439a6a568c6fdee6ecbf0f3af96e2c44ab922d1e8253fa4"
+    "sha256": "e929400f6c2cc111f8206b3616fa058305cfc2bbe3daa85152311a52cca2a4a8"
   },
   {
     "path": "vela/includes/inquiry/class-mail-oauth.php",
@@ -305,7 +305,7 @@
   },
   {
     "path": "vela/includes/inquiry/class-presentation.php",
-    "sha256": "a3f16331570b7578d06ef9b00a36303f81b3fb9f6e5cf485ed2730b2be223fb7"
+    "sha256": "9f99ab74805f4eb6a295bdd20c817a1a7f65ee7dd9112e9d17ea4ae860c040d5"
   },
   {
     "path": "vela/includes/inquiry/class-rate-limiter.php",
@@ -321,15 +321,15 @@
   },
   {
     "path": "vela/includes/inquiry/class-schema.php",
-    "sha256": "31492830dba301ee5443eaa5087fe5209e15828955482252bb32d2949f38a8ab"
+    "sha256": "9266ffbab1691f268974b38f4376bc700f118cbab7c4eeaefe39432cbf035664"
   },
   {
     "path": "vela/includes/inquiry/class-submission.php",
-    "sha256": "4beb5515019b161bea6ee5748a8437df0817a41c88fd74976e273bd295a4c45a"
+    "sha256": "ff9278c383bd9fc08bce9e46989abd9c8cb4798d9cd5efb66803e1304b5056fa"
   },
   {
     "path": "vela/includes/inquiry/trait-admin-inquiry-view.php",
-    "sha256": "9432308bbb0e4ce4d580f61e1b3fa58c04b8298a75b5bce5733917dd72217859"
+    "sha256": "727feb2367d3fe459898c8cfd1f8082c3896f251c9cbc015805abd4eee491d42"
   },
   {
     "path": "vela/includes/inquiry/trait-admin-operations-view.php",
@@ -457,6 +457,6 @@
   },
   {
     "path": "vela/vela.php",
-    "sha256": "94a9c95000113a6f6bb0d6dbd24597ecdf8bde6c1433440d6df356a8177dfc66"
+    "sha256": "a39f47ec668576783606ed0cf5c5a87aa12cf88c529f40220bb62ab607a22ef0"
   }
 ]
