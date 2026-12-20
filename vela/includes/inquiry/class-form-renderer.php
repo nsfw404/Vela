@@ -161,7 +161,7 @@ HTML;
         if (strtolower($a['method'] ?? '') !== 'post' || !self::endpoint($a['action'] ?? '', $modern)) return [];
         $controls = $form['controls'];
         if (!empty($a['id'])) $controls += $linked[$a['id']] ?? [];
-        $fields = $edits = [];
+        $fields = $product_fields = $edits = [];
         $live = $state === 'live';
         $endpoint = $live ? admin_url('admin-post.php') : 'about:blank';
         foreach ($controls as $start=>list($type, $tag, $attrs)) {
@@ -171,6 +171,10 @@ HTML;
                 $edits[$start] = [$tag, self::change($tag, ['formaction'=>null,'formmethod'=>null])];
             }
             $key = $attrs['name'] ?? '';
+            if ($key === 'product_id') {
+                if ($type === 'input' && strtolower($attrs['type'] ?? '') === 'hidden') $product_fields[$start] = [$start, $tag, $attrs['value'] ?? ''];
+                continue;
+            }
             if (!in_array($key, self::FIELDS, true)) continue;
             if ($type !== 'input' || strtolower($attrs['type'] ?? '') !== 'hidden' || isset($attrs['disabled'])) return [];
             $value = $attrs['value'] ?? '';
@@ -201,6 +205,27 @@ HTML;
                 $edits[$start] = [$tag, $live ? self::change($tag, ['value'=>$value]) : ''];
             } elseif ($live) {
                 $extra .= '<input type="hidden" name="' . $key . '" value="' . esc_attr($value) . '">';
+            }
+        }
+        if ($live && class_exists('Vela_Content')) {
+            $product_type = Vela_Content::post_type('product');
+            $current_id = function_exists('get_queried_object_id') ? (int) get_queried_object_id() : 0;
+            $current = $current_id && function_exists('get_post') ? get_post($current_id) : null;
+            if ($current && ($current->post_type ?? '') === $product_type && get_post_status($current_id) === 'publish') {
+                foreach ($product_fields as list($start, $tag)) {
+                    $edits[$start] = [$tag, ''];
+                }
+                $extra .= '<input type="hidden" name="product_id" value="' . (int) $current_id . '">';
+            } elseif (!$product_fields && post_type_exists($product_type)) {
+                $products = get_posts(['post_type'=>$product_type, 'post_status'=>'publish', 'numberposts'=>-1,
+                    'orderby'=>'title', 'order'=>'ASC', 'suppress_filters'=>false]);
+                if ($products) {
+                    $extra .= '<label class="vela-inquiry-product">产品（可选）<select name="product_id"><option value="0">普通咨询 / 不选择产品</option>';
+                    foreach ($products as $product) {
+                        $extra .= '<option value="' . (int) $product->ID . '">' . esc_html(get_the_title($product)) . '</option>';
+                    }
+                    $extra .= '</select></label>';
+                }
             }
         }
         if (!$live) {

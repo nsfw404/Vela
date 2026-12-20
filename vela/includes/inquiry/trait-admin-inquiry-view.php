@@ -59,7 +59,7 @@ trait Vela_Inquiry_Admin_Inquiry_View {
                                     <input type="checkbox" aria-label="全选询盘" onclick="document.querySelectorAll('input[name=\'inquiry_ids[]\']').forEach(function(item){item.checked=this.checked;}.bind(this))">
                                 </th>
                                 <th class="px-4 py-3">客户</th>
-                                <th class="px-4 py-3">主题 / 意向</th>
+                                <th class="px-4 py-3">主题 / 产品 / 意向</th>
                                 <th class="px-4 py-3">状态</th>
                                 <th class="px-4 py-3">时间</th>
                                 <th class="px-4 py-3"><span class="screen-reader-text">操作</span></th>
@@ -76,6 +76,7 @@ trait Vela_Inquiry_Admin_Inquiry_View {
                                 </td>
                                 <td class="vela-inq-subject px-4 py-3">
                                     <div class="text-slate-600 max-w-[320px] truncate"><?php echo esc_html($row['subject']); ?></div>
+                                    <?php $product_id = (int) ($row['product_id'] ?? 0); if ($product_id && get_post_status($product_id) === 'publish') : ?><div class="text-blue-700 text-xs mt-1"><?php echo esc_html(get_the_title($product_id)); ?></div><?php elseif ($product_id) : ?><div class="text-amber-700 text-xs mt-1">关联产品已删除或不再公开</div><?php endif; ?>
                                     <div class="flex items-center gap-2 flex-wrap text-xs mt-1"><?php echo $this->grade_badge($row['grade']); ?><span class="text-slate-500"><?php echo esc_html($this->verification_label($row)); ?></span></div>
                                 </td>
                                 <td class="vela-inq-status px-4 py-3">

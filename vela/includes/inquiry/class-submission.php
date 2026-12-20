@@ -87,8 +87,15 @@ final class Vela_Inquiry_Submission {
         if (is_wp_error($rate)) return $rate;
         if ($rate !== true) return new WP_Error('rate_unavailable', '提交限流服务暂不可用，请稍后重试。', ['status'=>503]);
 
-        $hash = hash('sha256', wp_json_encode([$payload['name'], $payload['email'], $payload['message'], $payload['subject']], JSON_UNESCAPED_UNICODE));
-        if ($this->is_duplicate($payload['email'], $hash, (int) $settings['dedupe_window'])) {
+        $payload['email'] = strtolower($payload['email']);
+        $product_id = $this->product_id($payload['product_id'] ?? 0);
+        if (is_wp_error($product_id)) return $product_id;
+        $payload['product_id'] = $product_id;
+        $hash = hash('sha256', wp_json_encode([
+            $payload['name'], $payload['email'], $payload['phone'], $payload['company'], $payload['country'],
+            $payload['website'], $payload['subject'], $payload['message'], $product_id,
+        ], JSON_UNESCAPED_UNICODE));
+        if ($this->is_duplicate($hash, (int) $settings['dedupe_window'])) {
             return new WP_Error('duplicate_inquiry', '相同询盘已收到，请勿重复提交。', ['status' => 409]);
         }
 
@@ -113,10 +120,11 @@ final class Vela_Inquiry_Submission {
             'raw' => wp_json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
             'attachments' => wp_json_encode($attachments, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
             'page_url' => $payload['page_url'] ?? '',
+            'product_id' => $product_id,
             'ip' => $ip,
             'user_agent' => isset($_SERVER['HTTP_USER_AGENT']) ? substr($_SERVER['HTTP_USER_AGENT'], 0, 512) : '',
             'content_hash' => $hash,
-        ], ['%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s']);
+        ], ['%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%d','%d','%s','%s','%s']);
 
         if (!$inserted) {
             foreach ($attachments as $file) if (is_array($file)) Vela_Inquiry_Attachments::delete($file);
@@ -126,6 +134,20 @@ final class Vela_Inquiry_Submission {
         $id = (int) $wpdb->insert_id;
         self::log($id, 'received', '询盘已接收', ['source' => $payload['source'] ?? 'form']);
         if (!class_exists('Vela_Features') || Vela_Features::on('auto_analyze', true)) Vela_Queue::schedule('vela_inquiry_analyze', [$id]);
+        return $id;
+    }
+
+    private function product_id($value) {
+        $id = is_scalar($value) ? absint($value) : 0;
+        if (!$id) return 0;
+        if (!function_exists('get_post') || !function_exists('get_post_status') || !class_exists('Vela_Content')) {
+            return new WP_Error('invalid_product', '产品关联暂不可验证，请刷新页面后重试。', ['status'=>400]);
+        }
+        $post = get_post($id);
+        $definition = $post ? Vela_Content::definition($post->post_type) : null;
+        if (!$post || get_post_status($id) !== 'publish' || !$definition || ($definition['key'] ?? '') !== 'product') {
+            return new WP_Error('invalid_product', '所选产品不存在或当前不可用，请刷新页面后重试。', ['status'=>400]);
+        }
         return $id;
     }
 
@@ -196,20 +218,14 @@ final class Vela_Inquiry_Submission {
         return Vela_Inquiry_Rate_Limiter::consume($ip, $settings);
     }
 
-    private function is_duplicate($email, $hash, $window_minutes) {
+    private function is_duplicate($hash, $window_minutes) {
+        if ($window_minutes <= 0) return false;
         global $wpdb;
-        if ($window_minutes > 0) {
-            $time = gmdate('Y-m-d H:i:s', time() - $window_minutes * MINUTE_IN_SECONDS);
-            $exists = $wpdb->get_var($wpdb->prepare(
-                "SELECT id FROM {$wpdb->prefix}vela_inquiries WHERE email = %s AND created_at >= %s LIMIT 1",
-                $email,
-                $time
-            ));
-            if ($exists) return true;
-        }
+        $time = gmdate('Y-m-d H:i:s', time() - $window_minutes * MINUTE_IN_SECONDS);
         $exists = $wpdb->get_var($wpdb->prepare(
-            "SELECT id FROM {$wpdb->prefix}vela_inquiries WHERE content_hash = %s LIMIT 1",
-            $hash
+            "SELECT id FROM {$wpdb->prefix}vela_inquiries WHERE content_hash = %s AND created_at >= %s LIMIT 1",
+            $hash,
+            $time
         ));
         return (bool) $exists;
     }

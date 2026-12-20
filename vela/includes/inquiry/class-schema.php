@@ -3,7 +3,7 @@ if (!defined('ABSPATH')) exit;
 
 final class Vela_Inquiry_Schema {
 
-    const DB_VERSION = '4';
+    const DB_VERSION = '5';
 
     public static function install() {
         global $wpdb;
@@ -35,6 +35,7 @@ final class Vela_Inquiry_Schema {
             attachments LONGTEXT NULL,
             background_result LONGTEXT NULL,
             page_url TEXT NULL,
+            product_id BIGINT UNSIGNED NOT NULL DEFAULT 0,
             ip VARCHAR(64) NOT NULL DEFAULT '',
             user_agent TEXT NULL,
             content_hash CHAR(64) NOT NULL DEFAULT '',
@@ -47,7 +48,8 @@ final class Vela_Inquiry_Schema {
             KEY grade (grade),
             KEY email (email),
             KEY created_at (created_at),
-            KEY content_hash (content_hash)
+            KEY content_hash (content_hash),
+            KEY product_id (product_id)
         ) {$charset};";
 
         $tables[] = "CREATE TABLE {$prefix}background_checks (
@@ -256,5 +258,3 @@ final class Vela_Inquiry_Schema {
         ];
     }
 }
-
-

@@ -20,8 +20,13 @@ final class Vela_Inquiry_Presentation {
             if ($value !== '') $fields[$label] = $value;
         }
         $raw = json_decode((string) ($inquiry['raw'] ?? ''), true);
+        $product_id = (int) ($inquiry['product_id'] ?? 0);
+        if ($product_id && function_exists('get_post_status') && get_post_status($product_id) === 'publish') {
+            $title = get_the_title($product_id);
+            if (is_string($title) && $title !== '') $fields['关联产品'] = $title;
+        }
         // Show additional customer fields as text, never internal submission credentials or JSON.
-        $excluded = array_merge(array_keys($labels), ['message','source','page_url','action','attachments','files','ip','user_agent','content_hash']);
+        $excluded = array_merge(array_keys($labels), ['message','source','page_url','product_id','action','attachments','files','ip','user_agent','content_hash']);
         foreach (is_array($raw) ? $raw : [] as $key => $value) {
             if (!is_string($key) || in_array($key, $excluded, true) || preg_match('/(?:^_|secret|token|nonce|password|captcha|honeypot|authorization|api.?key|access.?key|credential)/i', $key)) continue;
             if (is_array($value)) $value = implode('、', array_filter(array_map([__CLASS__, 'text'], $value), 'strlen'));
