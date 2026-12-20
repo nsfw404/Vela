@@ -3,9 +3,9 @@
 **Vela · 轻装建站，自在远航。** HTML-first 的 WordPress 轻量建站插件。
 开发者维护原生 HTML / CSS / JavaScript，WordPress 提供内容、用户权限、媒体和路由，Vela 负责模板、草稿预览、代码发布、SEO、缓存和询盘。
 
-当前补丁：**0.30.44**。WordPress **6.0+**，PHP **8.0+**；本机限定验收及公开 Release 核验结果写入版本发布记录。
+当前源码版本：**1.0.2**（公开 Release 核验待完成）。WordPress **6.0+**，PHP **8.0+**；本机限定验收及公开 Release 核验结果写入版本发布记录。
 
-0.30.44 增加产品询盘关联和精确内容去重；1.0.0 与 1.0.1 Release 保持冻结。
+1.0.2 增加产品询盘关联和精确内容去重；1.0.0 与 1.0.1 Release 保持冻结。历史 0.30.x 记录不表示当前版本仍处于该版本线。
 
 ## 安装
 
@@ -26,13 +26,11 @@ GitHub 自动生成的 Source code 压缩包用于阅读源码。直接安装请
 
 询盘附件默认保存到 `dirname(ABSPATH)/vela-private-inquiries`，也可通过 `VELA_INQUIRY_PRIVATE_DIR` 指定私有且 PHP 可写的目录。实现拒绝相对路径、symlink 根目录及 `ABSPATH` / 已知 `DOCUMENT_ROOT` 内位置；WordPress 在 Web 子目录时默认位置可能仍被拒绝，需配置 Web 根目录外目录。管理员和编辑者通过具有 nonce 的授权端点下载。升级前同时备份数据库及私有附件，旧 uploads 附件需完成受控迁移后才能撤去其旧公开副本。
 
-产品详情页上的 Vela 询盘表单自动关联当前产品；普通联系表单可以选择已发布产品或留空作为普通咨询。询盘列表与详情显示产品名称。重复提交只按配置窗口内的完整内容和产品关联精确去重，同邮箱的不同需求继续保留。
-
 上传格式取配置允许列表与内置 PDF/DOC/XLS/JPEG/PNG/WebP/DOCX/XLSX/ZIP/CSV/TXT 集合的交集，并检查实际 MIME 和格式结构。需要 Fileinfo；ZIP/OOXML 需要 ZipArchive，OOXML 还需要 DOMDocument，缺失时对应格式拒绝。内容检查不等于病毒扫描，也不保证排除所有图像尾部载荷或归档内嵌对象。
 
 ## 当前边界
 
-当前功能基线为 **1.0.0 自用生产版**，当前补丁为 0.30.44。内容恢复为 Beta，生产使用前须备份数据库和媒体；完整前台浏览器闭环、持久对象缓存和第三方插件/外部 AI/邮件/CDN 联调尚未全部完成。
+当前功能基线为 **1.0.0 自用生产版**，当前补丁源码为 1.0.2。内容恢复为 Beta，生产使用前须备份数据库和媒体；完整前台浏览器闭环、持久对象缓存和第三方插件/外部 AI/邮件/CDN 联调尚未全部完成。
 2026-12-18 补充本机合成验收：D9 hardening36项、A-9 历史删除15项、D12 快速开始真实 HTTP60项、正式安装13+36项，以及`.20→rc1→文件删除重装→.20→rc1→1.0.0`六阶段升级75项通过。正式包 SHA256 为 `2DFCC7697218B518603286B5020AFBC55D058DF534046507862312302B11BC5E`；6组匿名页面截图/DOM/包SHA证据留存私有开发档案。浏览器截图与 DOM 几何已记录，未做人工图像视觉判读。内容恢复 Beta、持久对象缓存和外部服务矩阵继续延期。
 0.30.41 附件真实 HTTP 154/154、恢复、隔离 ZIP 安装及公开 CI/Release 下载核验已通过；530,163 字节 ZIP SHA256 为 `8B7D53C4A84CF469A6D7AB93DA8C3DB17AB9109DA2F626FBAEBF1F9A462704A0`。DOC/XLS 二进制正向样本仍未覆盖，内容检查不等于完整恶意文件检测。0.30.39/0.30.40 凭据修复随 0.30.41 集成，没有另建对应标签或 Release。
 0.30.42 T3 使用非 autoload options：新 IP key 为 `vela_inquiry_rate_v1_ip_` + `sha256(canonicalIP)`，JSON schema 1 保存 count/Unix expiry；每站/IP `GET_LOCK` 最多等待 2 秒，使用 `CONNECTION_ID()` SQL fence，`rate_window>=60` 秒、`rate_limit>=1` 次。canonical IP 单次解析，400/429/503 fail-closed 分层；正常获准续期，拒绝不续期，重复/附件/DB 失败不退款；cap 4096、cleanup 100、DB version 4。32 个并发 HTTP 请求验得精确 5 成功/27 限流；真实 MySQL 锁竞争、故障和拒绝副作用检查通过。外部持久对象缓存未测试；旧 workers 需排空，旧大窗口不保证无损迁移。公开版本和安装包以 GitHub Release 实际状态为准。
