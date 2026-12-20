@@ -83,6 +83,9 @@ final class Vela_Inquiry_Submission {
             return new WP_Error('invalid_email', '邮箱格式无效。', ['status' => 400]);
         }
 
+        $screen = Vela_Inquiry_Antispam::inspect($payload, $settings);
+        unset($payload[Vela_Inquiry_Antispam::TOKEN_FIELD], $payload[Vela_Inquiry_Antispam::HONEYPOT_FIELD]);
+
         $rate = $this->check_rate($settings, $ip);
         if (is_wp_error($rate)) return $rate;
         if ($rate !== true) return new WP_Error('rate_unavailable', '提交限流服务暂不可用，请稍后重试。', ['status'=>503]);
@@ -108,7 +111,7 @@ final class Vela_Inquiry_Submission {
             'created_at' => $now,
             'updated_at' => $now,
             'source' => !empty($payload['source']) ? substr($payload['source'], 0, 32) : 'form',
-            'status' => 'pending',
+            'status' => !empty($screen['reasons']) ? 'review' : 'pending',
             'name' => $payload['name'],
             'email' => $payload['email'],
             'phone' => $payload['phone'] ?? '',
@@ -124,7 +127,9 @@ final class Vela_Inquiry_Submission {
             'ip' => $ip,
             'user_agent' => isset($_SERVER['HTTP_USER_AGENT']) ? substr($_SERVER['HTTP_USER_AGENT'], 0, 512) : '',
             'content_hash' => $hash,
-        ], ['%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%d','%d','%s','%s','%s']);
+            'grade' => !empty($screen['reasons']) ? 'review' : '',
+            'reason' => !empty($screen['reasons']) ? '规则预筛：' . implode('；', $screen['reasons']) : '',
+        ]);
 
         if (!$inserted) {
             foreach ($attachments as $file) if (is_array($file)) Vela_Inquiry_Attachments::delete($file);
@@ -132,8 +137,12 @@ final class Vela_Inquiry_Submission {
         }
 
         $id = (int) $wpdb->insert_id;
-        self::log($id, 'received', '询盘已接收', ['source' => $payload['source'] ?? 'form']);
-        if (!class_exists('Vela_Features') || Vela_Features::on('auto_analyze', true)) Vela_Queue::schedule('vela_inquiry_analyze', [$id]);
+        if (!empty($screen['reasons'])) {
+            self::log($id, 'prescreen', '规则预筛命中，已暂存待复核；未启动 AI、分配或邮件。', ['signals'=>$screen['reasons']]);
+        } else {
+            self::log($id, 'received', '询盘已接收', ['source' => $payload['source'] ?? 'form']);
+            if (!class_exists('Vela_Features') || Vela_Features::on('auto_analyze', true)) Vela_Queue::schedule('vela_inquiry_analyze', [$id]);
+        }
         return $id;
     }
 

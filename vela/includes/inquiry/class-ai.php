@@ -109,6 +109,7 @@ final class Vela_Inquiry_AI {
         $table = $wpdb->prefix . 'vela_inquiries';
         $inquiry = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$table} WHERE id = %d", $inquiry_id), ARRAY_A);
         if (!$inquiry) return;
+        if ($automatic && ($inquiry['status'] ?? '') !== 'pending') return;
         $notify = $notify && ($inquiry['source'] ?? '') !== 'test';
 
         $started_at = microtime(true);
@@ -649,7 +650,6 @@ TXT;
         return ($retry_error ? "上一次输出未通过校验，原因：{$retry_error}。请修正并严格输出 JSON。\n\n" : '') . $json;
     }
 }
-
 
 
 
