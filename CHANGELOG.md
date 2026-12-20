@@ -1,5 +1,13 @@
 # 更新日志
 
+## 1.0.4 — 2026-12-20
+
+- 新增可选 Cloudflare Turnstile、hCaptcha、Google reCAPTCHA v2 Checkbox；默认不选择供应商，原有规则初筛仍可单独使用。
+- 为受支持的旧 Vela 表单自动注入 widget，REST/AJAX/admin-post 等路径统一在服务端验证；验证码 Secret Key 加密存储，验证失败或 provider 不可用时拒绝提交。
+- 自动化测试只用模拟 provider 响应；没有真实供应商密钥，未宣称在线账号/域名/浏览器挑战已验收。完整报告与限制见私有开发仓库。
+- 本机 lint177、历史回归56/56、真实 WP/MySQL 集成（smoke13、产品9、antispam13、hardening36、A-9 15、限流维护33、附件HTTP154、限流HTTP27）通过；隔离 ZIP 安装逐文件匹配并通过 smoke13 + antispam13 + hardening36。
+- 安装包 116 文件 / 89 PHP，SHA256 `97B80454D27E4ABE034BBC71F6B548546798588DF0EDF175BB467BDD50DB49DB`。
+
 ## 1.0.3 — 2026-12-20
 
 - 新增统一非 AI 询盘初筛，可为识别的 Vela 表单注入 honeypot 与时效凭证；按提交耗时、凭证和低成本内容信号决定是否待复核。

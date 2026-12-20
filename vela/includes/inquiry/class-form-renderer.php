@@ -156,7 +156,7 @@ HTML;
         return [$forms, $linked, $head];
     }
 
-    private static function configure($form, $linked, $state, $secret, $url, $antispam) {
+    private static function configure($form, $linked, $state, $secret, $url, $antispam, $captcha_provider = '', $captcha_site_key = '') {
         $a = $form['attrs'];
         $modern = isset($a['data-vela-inquiry']) || preg_match('/^\{\{\s*inquiry_url\s*\}\}$/D', $a['action'] ?? '');
         if (strtolower($a['method'] ?? '') !== 'post' || !self::endpoint($a['action'] ?? '', $modern)) return [];
@@ -233,12 +233,19 @@ HTML;
             $extra .= '<div aria-hidden="true" style="position:absolute!important;left:-10000px!important;width:1px!important;height:1px!important;overflow:hidden!important" tabindex="-1"><label>Leave this field empty<input type="text" name="' . Vela_Inquiry_Antispam::HONEYPOT_FIELD . '" value="" autocomplete="off" tabindex="-1"></label></div>';
             $extra .= '<input type="hidden" name="' . Vela_Inquiry_Antispam::TOKEN_FIELD . '" value="' . esc_attr(Vela_Inquiry_Antispam::token()) . '">';
         }
+        if ($live && $captcha_provider !== '' && $captcha_site_key !== '') {
+            $site_key = esc_attr($captcha_site_key);
+            if ($captcha_provider === 'turnstile') $extra .= '<div class="cf-turnstile" data-sitekey="' . $site_key . '"></div>';
+            elseif ($captcha_provider === 'hcaptcha') $extra .= '<div class="h-captcha" data-sitekey="' . $site_key . '"></div>';
+            else $extra .= '<div class="g-recaptcha" data-sitekey="' . $site_key . '"></div>';
+        }
         if (!$live) {
             $message = $state === 'preview' ? 'Preview only. This enquiry will not be sent.' : 'Online enquiries are temporarily unavailable. Please contact us by email or WhatsApp.';
             $extra = '<p role="status" data-vela-form-notice>' . $message . '</p>';
         }
         foreach ($form['slots'] as $start=>$tag) $edits[$start] = [$tag, ''];
-        $changes = ['action'=>$endpoint,'method'=>$live ? 'post' : 'dialog','enctype'=>'multipart/form-data','data-vela-form-state'=>$state];
+        $changes = ['action'=>$endpoint,'method'=>$live ? 'post' : 'dialog','enctype'=>'multipart/form-data','data-vela-form-state'=>$state,
+            'data-vela-captcha'=>$live && $captcha_provider !== '' ? $captcha_provider : null];
         $edits[$form['start']] = [$form['tag'], self::change($form['tag'], $changes) . $extra];
         return $edits;
     }
@@ -256,11 +263,23 @@ HTML;
         $url = self::current_url();
         $edits = [];
         $antispam = !array_key_exists('prescreen_enabled', $saved) || !empty($saved['prescreen_enabled']);
-        foreach ($forms as $form) $edits += self::configure($form, $linked, $state, $secret, $url, $antispam);
+        $captcha_provider = Vela_Inquiry_Antispam::provider($saved);
+        $captcha_site_key = trim((string) ($saved['prescreen_site_key'] ?? ''));
+        foreach ($forms as $form) $edits += self::configure($form, $linked, $state, $secret, $url, $antispam, $captcha_provider, $captcha_site_key);
         if (!$edits) return $html;
+        $captcha_scripts = [
+            'turnstile'=>'https://challenges.cloudflare.com/turnstile/v0/api.js',
+            'hcaptcha'=>'https://js.hcaptcha.com/1/api.js',
+            'recaptcha'=>'https://www.google.com/recaptcha/api.js',
+        ];
+        $captcha_script = $state === 'live' && $captcha_provider !== '' && $captcha_site_key !== ''
+            ? '<script async defer src="' . esc_url($captcha_scripts[$captcha_provider]) . '"></script>' : '';
         if ($head !== null) {
             $src = esc_url(VELA_URL . 'assets/inquiry-forms.js?ver=' . VELA_VERSION);
-            $edits[$head] = ['', '<script src="' . $src . '" id="vela-inquiry-forms"></script>'];
+            $edits[$head] = ['', $captcha_script . '<script src="' . $src . '" id="vela-inquiry-forms"></script>'];
+        } elseif ($captcha_script !== '') {
+            $first = min(array_keys($edits));
+            $edits[$first][1] = $captcha_script . $edits[$first][1];
         }
         ksort($edits, SORT_NUMERIC);
         $out = ''; $pos = 0;

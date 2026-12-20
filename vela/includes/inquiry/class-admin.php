@@ -557,6 +557,9 @@ final class Vela_Inquiry_Admin {
             ? Vela_Inquiry_Mail_Settings::save($old, $_POST)
             : array_intersect_key($old, array_flip(array_merge(Vela_Inquiry_Mail_Settings::fields(), ['mail_provider','mail_connections','mail_transport','api_provider'])));
         if (is_wp_error($mail_configuration)) wp_die(esc_html($mail_configuration->get_error_message()));
+        $prescreen_secret = Vela_Inquiry_Antispam::save_secret($old['prescreen_secret'] ?? '',
+            isset($_POST['prescreen_secret']) ? wp_unslash($_POST['prescreen_secret']) : '', !empty($_POST['prescreen_clear_secret']));
+        if (is_wp_error($prescreen_secret)) wp_die(esc_html($prescreen_secret->get_error_message()));
         $new = [
             'auto_forms'=>!empty($_POST['auto_forms']),
             'secret'=>isset($_POST['secret']) ? sanitize_text_field(wp_unslash($_POST['secret'])) : $old['secret'],
@@ -567,6 +570,9 @@ final class Vela_Inquiry_Admin {
             'prescreen_enabled'=>isset($_POST['prescreen_present']) ? !empty($_POST['prescreen_enabled']) : ($old['prescreen_enabled'] ?? true),
             'prescreen_min_seconds'=>max(0, min(30, (int)($_POST['prescreen_min_seconds'] ?? ($old['prescreen_min_seconds'] ?? 3)))),
             'prescreen_review_score'=>max(1, min(3, (int)($_POST['prescreen_review_score'] ?? ($old['prescreen_review_score'] ?? 2)))),
+            'prescreen_provider'=>in_array($_POST['prescreen_provider'] ?? '', ['','turnstile','hcaptcha','recaptcha'], true) ? sanitize_key($_POST['prescreen_provider'] ?? '') : '',
+            'prescreen_site_key'=>sanitize_text_field(wp_unslash($_POST['prescreen_site_key'] ?? ($old['prescreen_site_key'] ?? ''))),
+            'prescreen_secret'=>$prescreen_secret,
             'retention_days'=>max(0, (int)($_POST['retention_days'] ?? 0)),
             'digest_time'=>$old['digest_time'],
             'report_schedules'=>Vela_Inquiry_Reports::clean_schedules(is_array($_POST['report_schedules'] ?? null) ? wp_unslash($_POST['report_schedules']) : []),
@@ -930,6 +936,18 @@ final class Vela_Inquiry_Admin {
                             <label>过快提交阈值（秒，0–30）<input type="number" min="0" max="30" name="prescreen_min_seconds" value="<?php echo esc_attr($s['prescreen_min_seconds']); ?>"></label>
                             <label>待复核信号数（1–3，推荐 2）<input type="number" min="1" max="3" name="prescreen_review_score" value="<?php echo esc_attr($s['prescreen_review_score']); ?>"></label>
                             <p class="ss-field-help">隐藏字段异常直接待复核；过快提交、无效或缺失凭证、多个外链、常见推广语按信号数判断。旧表单和 API 缺少凭证只记一个信号。后台手动录入不参与初筛；限流与精确去重独立生效。</p>
+                            <label>人机验证服务
+                                <select name="prescreen_provider">
+                                    <option value="" <?php selected($s['prescreen_provider'], ''); ?>>仅使用内置规则筛查</option>
+                                    <option value="turnstile" <?php selected($s['prescreen_provider'], 'turnstile'); ?>>Cloudflare Turnstile</option>
+                                    <option value="hcaptcha" <?php selected($s['prescreen_provider'], 'hcaptcha'); ?>>hCaptcha</option>
+                                    <option value="recaptcha" <?php selected($s['prescreen_provider'], 'recaptcha'); ?>>Google reCAPTCHA v2 Checkbox</option>
+                                </select>
+                            </label>
+                            <label>Site Key（公开）<input name="prescreen_site_key" value="<?php echo esc_attr($s['prescreen_site_key']); ?>" autocomplete="off"></label>
+                            <label>Secret Key（仅服务器保存）<input type="password" name="prescreen_secret" value="" autocomplete="new-password" placeholder="<?php echo esc_attr(!empty($s['prescreen_secret']) ? '已保存，留空保持不变' : '填写服务商 Secret Key'); ?>"></label>
+                            <?php if (!empty($s['prescreen_secret'])): ?><label><input type="checkbox" name="prescreen_clear_secret" value="1"> 清除已保存 Secret Key</label><?php endif; ?>
+                            <p class="ss-field-help">启用服务后，识别的 Vela 表单自动注入控件；服务器向所选服务验证令牌。验证失败或服务不可用时拒绝提交（失败关闭）。需配置对应服务的域名与密钥；服务端会将验证令牌发送给所选提供商。REST/API 客户端也必须提交该令牌。</p>
                             <p class="ss-field-help">已保存状态：<?php echo esc_html(Vela_Inquiry_Form_Renderer::status_label()); ?></p>
                             <p class="ss-field-help">在页面或站点模板使用 <code>{{inquiry_url}}</code> 和 <code>{{inquiry_fields}}</code>。也可将隐藏字段 secret、page_url 的值分别写为 <code>{{inquiry_secret}}</code>、<code>{{current_url}}</code>。每张表单请用不同的 ID。</p>
                             <p class="ss-field-help">旧版 data-yv-inquiry 表单需使用本站 POST 和隐藏动作 vela_inquiry。已填写的 secret 和 page_url 为固定值，迁移或轮换配置前请检查，留空即可跟随本站。请保留页面上的邮箱和 WhatsApp 链接。</p>

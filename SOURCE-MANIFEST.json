@@ -57,7 +57,7 @@
   },
   {
     "path": "vela/assets/inquiry-forms.js",
-    "sha256": "a9acb0705f554528884747470ba1a8766589b054e19530877737ab48b8548fcd"
+    "sha256": "395aa8cae16275b2dbb9e771fc3be11e387e63031732110ba7a1bdea561cd31a"
   },
   {
     "path": "vela/assets/page-editor.css",
@@ -269,7 +269,7 @@
   },
   {
     "path": "vela/includes/inquiry/class-admin.php",
-    "sha256": "adf6010a4aa2014454e3df517e738136ae9e464342e8c8cc179ddde12e33280f"
+    "sha256": "a45ea7aa80680afa6541e9d3b2cc70c736d083c67afde647a171d921e208280a"
   },
   {
     "path": "vela/includes/inquiry/class-ai.php",
@@ -277,7 +277,7 @@
   },
   {
     "path": "vela/includes/inquiry/class-antispam.php",
-    "sha256": "21614331d7eabd1b2d062ba323a5344689baafdd7b274b8b2181f32c920486ce"
+    "sha256": "d601635aa0b61d7fb45aa9e139ebdd9a83a56fb3cb8dd1d7698818c49714ab42"
   },
   {
     "path": "vela/includes/inquiry/class-attachments.php",
@@ -293,7 +293,7 @@
   },
   {
     "path": "vela/includes/inquiry/class-form-renderer.php",
-    "sha256": "a8ae4a68f92a28f7080894eb4c2197818efad5add99a17979362583287a66d0f"
+    "sha256": "d6afc99259bdf867cef88abb53fb7cdd34f7657a61494e5f8a9a81b6bcfbfeba"
   },
   {
     "path": "vela/includes/inquiry/class-mail-oauth.php",
@@ -325,11 +325,11 @@
   },
   {
     "path": "vela/includes/inquiry/class-schema.php",
-    "sha256": "9870ed3e7772f1903f080ee98e6e1fbf17108435d1a99ac5ef746cd9619aa7bb"
+    "sha256": "619458bbac71e043857f094766075b30205d6fcf6df0043bf683a3082ac9e261"
   },
   {
     "path": "vela/includes/inquiry/class-submission.php",
-    "sha256": "3687a0eab52b96ee1d1761a8aedd77e41b438a1e55df5c48801f6484ff5c1427"
+    "sha256": "2bd0a6a01185b26c093be28cfd223aa58d0aef1aa3aed36efd505333fe4c594c"
   },
   {
     "path": "vela/includes/inquiry/trait-admin-inquiry-view.php",
@@ -461,6 +461,6 @@
   },
   {
     "path": "vela/vela.php",
-    "sha256": "e725650df490221f2cae760026fdaa0cd4144b62274ea8086bb43e7ad7cdf5d6"
+    "sha256": "f20d410d875a14861c2aeead83f14a24a02adc4ad8139944c4a32f8be2b6f7a5"
   }
 ]

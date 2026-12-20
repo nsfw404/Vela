@@ -83,12 +83,17 @@ final class Vela_Inquiry_Submission {
             return new WP_Error('invalid_email', '邮箱格式无效。', ['status' => 400]);
         }
 
-        $screen = Vela_Inquiry_Antispam::inspect($payload, $settings);
-        unset($payload[Vela_Inquiry_Antispam::TOKEN_FIELD], $payload[Vela_Inquiry_Antispam::HONEYPOT_FIELD]);
-
+        // Apply the local IP quota before making an external provider request.
         $rate = $this->check_rate($settings, $ip);
         if (is_wp_error($rate)) return $rate;
         if ($rate !== true) return new WP_Error('rate_unavailable', '提交限流服务暂不可用，请稍后重试。', ['status'=>503]);
+
+        $captcha = Vela_Inquiry_Antispam::verify($payload, $settings);
+        if (is_wp_error($captcha)) return $captcha;
+
+        $screen = Vela_Inquiry_Antispam::inspect($payload, $settings);
+        unset($payload[Vela_Inquiry_Antispam::TOKEN_FIELD], $payload[Vela_Inquiry_Antispam::HONEYPOT_FIELD]);
+        foreach (['turnstile','hcaptcha','recaptcha'] as $provider) unset($payload[Vela_Inquiry_Antispam::token_field($provider)]);
 
         $payload['email'] = strtolower($payload['email']);
         $product_id = $this->product_id($payload['product_id'] ?? 0);
