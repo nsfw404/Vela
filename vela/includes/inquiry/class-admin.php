@@ -564,6 +564,9 @@ final class Vela_Inquiry_Admin {
             'rate_limit'=>max(1, (int)($_POST['rate_limit'] ?? 5)),
             'rate_window'=>max(60, (int)($_POST['rate_window'] ?? 600)),
             'dedupe_window'=>max(0, (int)($_POST['dedupe_window'] ?? 15)),
+            'prescreen_enabled'=>isset($_POST['prescreen_present']) ? !empty($_POST['prescreen_enabled']) : ($old['prescreen_enabled'] ?? true),
+            'prescreen_min_seconds'=>max(0, min(30, (int)($_POST['prescreen_min_seconds'] ?? ($old['prescreen_min_seconds'] ?? 3)))),
+            'prescreen_review_score'=>max(1, min(3, (int)($_POST['prescreen_review_score'] ?? ($old['prescreen_review_score'] ?? 2)))),
             'retention_days'=>max(0, (int)($_POST['retention_days'] ?? 0)),
             'digest_time'=>$old['digest_time'],
             'report_schedules'=>Vela_Inquiry_Reports::clean_schedules(is_array($_POST['report_schedules'] ?? null) ? wp_unslash($_POST['report_schedules']) : []),
@@ -921,6 +924,12 @@ final class Vela_Inquiry_Admin {
                     <div class="ss-card-body p-6 grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div class="md:col-span-2">
                             <?php Vela_Admin_UI::toggle('auto_forms', '自动配置前端询盘表单', !empty($s['auto_forms'])); ?>
+                            <input type="hidden" name="prescreen_present" value="1">
+                            <?php Vela_Admin_UI::toggle('prescreen_enabled', '内置反垃圾初筛（不使用 AI）', !empty($s['prescreen_enabled'])); ?>
+                            <p class="ss-field-help">自动为识别的 Vela 表单添加隐藏检测字段与时效凭证；所有 Vela 提交入口统一检查。疑似项保留为待复核，暂停自动 AI、分配和询盘通知，可人工分析或分配。不是可靠的人机认证，无法阻止所有自动化工具。</p>
+                            <label>过快提交阈值（秒，0–30）<input type="number" min="0" max="30" name="prescreen_min_seconds" value="<?php echo esc_attr($s['prescreen_min_seconds']); ?>"></label>
+                            <label>待复核信号数（1–3，推荐 2）<input type="number" min="1" max="3" name="prescreen_review_score" value="<?php echo esc_attr($s['prescreen_review_score']); ?>"></label>
+                            <p class="ss-field-help">隐藏字段异常直接待复核；过快提交、无效或缺失凭证、多个外链、常见推广语按信号数判断。旧表单和 API 缺少凭证只记一个信号。后台手动录入不参与初筛；限流与精确去重独立生效。</p>
                             <p class="ss-field-help">已保存状态：<?php echo esc_html(Vela_Inquiry_Form_Renderer::status_label()); ?></p>
                             <p class="ss-field-help">在页面或站点模板使用 <code>{{inquiry_url}}</code> 和 <code>{{inquiry_fields}}</code>。也可将隐藏字段 secret、page_url 的值分别写为 <code>{{inquiry_secret}}</code>、<code>{{current_url}}</code>。每张表单请用不同的 ID。</p>
                             <p class="ss-field-help">旧版 data-yv-inquiry 表单需使用本站 POST 和隐藏动作 vela_inquiry。已填写的 secret 和 page_url 为固定值，迁移或轮换配置前请检查，留空即可跟随本站。请保留页面上的邮箱和 WhatsApp 链接。</p>

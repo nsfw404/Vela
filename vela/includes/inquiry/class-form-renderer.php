@@ -62,7 +62,7 @@ HTML;
 
     private static function endpoint($url, $modern) {
         $url = trim($url);
-        if ($modern && preg_match('/^\{\{\s*inquiry_url\s*\}\}$/D', $url)) return true;
+        if (preg_match('/^\{\{\s*inquiry_url\s*\}\}$/D', $url)) return true;
         $admin = admin_url('admin-post.php');
         return in_array($url, [$admin, wp_parse_url($admin, PHP_URL_PATH), '/wp-admin/admin-post.php',
             '{{home_url}}wp-admin/admin-post.php', home_url('/wp-admin/admin-post.php'),
@@ -141,7 +141,8 @@ HTML;
             if ($name === 'form') {
                 if ($open !== null) { $open['skip'] = true; continue; }
                 $open = ['start'=>$start,'tag'=>$tag,'attrs'=>$attrs,'controls'=>[],'slots'=>[],
-                    'skip'=>isset($attrs['data-vela-form-state']) || (!isset($attrs['data-vela-inquiry']) && !isset($attrs['data-yv-inquiry']))];
+                    'skip'=>isset($attrs['data-vela-form-state']) || (!isset($attrs['data-vela-inquiry']) && !isset($attrs['data-yv-inquiry'])
+                        && (strtolower($attrs['method'] ?? '') !== 'post' || !self::endpoint($attrs['action'] ?? '', false)))];
                 continue;
             }
             if ($parsed === null) {
@@ -155,9 +156,9 @@ HTML;
         return [$forms, $linked, $head];
     }
 
-    private static function configure($form, $linked, $state, $secret, $url) {
+    private static function configure($form, $linked, $state, $secret, $url, $antispam) {
         $a = $form['attrs'];
-        $modern = isset($a['data-vela-inquiry']);
+        $modern = isset($a['data-vela-inquiry']) || preg_match('/^\{\{\s*inquiry_url\s*\}\}$/D', $a['action'] ?? '');
         if (strtolower($a['method'] ?? '') !== 'post' || !self::endpoint($a['action'] ?? '', $modern)) return [];
         $controls = $form['controls'];
         if (!empty($a['id'])) $controls += $linked[$a['id']] ?? [];
@@ -228,6 +229,10 @@ HTML;
                 }
             }
         }
+        if ($live && $antispam) {
+            $extra .= '<div aria-hidden="true" style="position:absolute!important;left:-10000px!important;width:1px!important;height:1px!important;overflow:hidden!important" tabindex="-1"><label>Leave this field empty<input type="text" name="' . Vela_Inquiry_Antispam::HONEYPOT_FIELD . '" value="" autocomplete="off" tabindex="-1"></label></div>';
+            $extra .= '<input type="hidden" name="' . Vela_Inquiry_Antispam::TOKEN_FIELD . '" value="' . esc_attr(Vela_Inquiry_Antispam::token()) . '">';
+        }
         if (!$live) {
             $message = $state === 'preview' ? 'Preview only. This enquiry will not be sent.' : 'Online enquiries are temporarily unavailable. Please contact us by email or WhatsApp.';
             $extra = '<p role="status" data-vela-form-notice>' . $message . '</p>';
@@ -239,7 +244,7 @@ HTML;
     }
 
     public static function render($html) {
-        if (stripos($html, 'data-vela-inquiry') === false && stripos($html, 'data-yv-inquiry') === false) return $html;
+        if (stripos($html, '<form') === false) return $html;
         list($forms, $linked, $head) = self::scan($html);
         if (!$forms) return $html;
         $saved = (array) get_option('vela_inquiry_settings', []);
@@ -250,7 +255,8 @@ HTML;
             || wp_get_environment_type() === 'local') $state = 'preview';
         $url = self::current_url();
         $edits = [];
-        foreach ($forms as $form) $edits += self::configure($form, $linked, $state, $secret, $url);
+        $antispam = !array_key_exists('prescreen_enabled', $saved) || !empty($saved['prescreen_enabled']);
+        foreach ($forms as $form) $edits += self::configure($form, $linked, $state, $secret, $url, $antispam);
         if (!$edits) return $html;
         if ($head !== null) {
             $src = esc_url(VELA_URL . 'assets/inquiry-forms.js?ver=' . VELA_VERSION);

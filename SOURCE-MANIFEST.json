@@ -269,11 +269,15 @@
   },
   {
     "path": "vela/includes/inquiry/class-admin.php",
-    "sha256": "68f015b4e68a70c0246a0bcef185b3bb33dbc6bc3dc6f1046e06e8836b452851"
+    "sha256": "adf6010a4aa2014454e3df517e738136ae9e464342e8c8cc179ddde12e33280f"
   },
   {
     "path": "vela/includes/inquiry/class-ai.php",
-    "sha256": "ac227529610249b58a7a436936d9892eb4b1b4a47466dd35f81e397bdf244ab8"
+    "sha256": "79dbed1886e5cfae89cd05f7d5029ab96d72f5c54550a279b809bc0cb234241e"
+  },
+  {
+    "path": "vela/includes/inquiry/class-antispam.php",
+    "sha256": "21614331d7eabd1b2d062ba323a5344689baafdd7b274b8b2181f32c920486ce"
   },
   {
     "path": "vela/includes/inquiry/class-attachments.php",
@@ -289,7 +293,7 @@
   },
   {
     "path": "vela/includes/inquiry/class-form-renderer.php",
-    "sha256": "e929400f6c2cc111f8206b3616fa058305cfc2bbe3daa85152311a52cca2a4a8"
+    "sha256": "a8ae4a68f92a28f7080894eb4c2197818efad5add99a17979362583287a66d0f"
   },
   {
     "path": "vela/includes/inquiry/class-mail-oauth.php",
@@ -321,11 +325,11 @@
   },
   {
     "path": "vela/includes/inquiry/class-schema.php",
-    "sha256": "9266ffbab1691f268974b38f4376bc700f118cbab7c4eeaefe39432cbf035664"
+    "sha256": "9870ed3e7772f1903f080ee98e6e1fbf17108435d1a99ac5ef746cd9619aa7bb"
   },
   {
     "path": "vela/includes/inquiry/class-submission.php",
-    "sha256": "ff9278c383bd9fc08bce9e46989abd9c8cb4798d9cd5efb66803e1304b5056fa"
+    "sha256": "3687a0eab52b96ee1d1761a8aedd77e41b438a1e55df5c48801f6484ff5c1427"
   },
   {
     "path": "vela/includes/inquiry/trait-admin-inquiry-view.php",
@@ -457,6 +461,6 @@
   },
   {
     "path": "vela/vela.php",
-    "sha256": "a39f47ec668576783606ed0cf5c5a87aa12cf88c529f40220bb62ab607a22ef0"
+    "sha256": "e725650df490221f2cae760026fdaa0cd4144b62274ea8086bb43e7ad7cdf5d6"
   }
 ]
