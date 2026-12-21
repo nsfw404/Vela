@@ -1,6 +1,7 @@
 <?php
 if (!defined('ABSPATH')) exit;
 require_once __DIR__ . '/class-actions.php';
+require_once __DIR__ . '/class-settings-save.php';
 require_once __DIR__ . '/trait-admin-inquiry-view.php';
 require_once __DIR__ . '/trait-admin-workflow-view.php';
 require_once __DIR__ . '/trait-admin-operations-view.php';
@@ -473,117 +474,8 @@ final class Vela_Inquiry_Admin {
 
     public function save_settings() {
         $this->guard('vela_save_settings');
-        if (class_exists('Vela_Features') && isset($_POST['feature_controls']) && !Vela_Features::save_fields(wp_unslash($_POST['feature_controls']), false)) wp_die('功能开关参数无效，请重新载入设置。');
-        $old = $this->inquiry_settings();
-        $new_ai_key = null;
-        if (!empty($_POST['api_key'])) {
-            $new_ai_key = Vela_Inquiry_Crypto::encrypt((string) wp_unslash($_POST['api_key']));
-            if (is_wp_error($new_ai_key) || !is_string($new_ai_key) || strpos($new_ai_key, 'v1:') !== 0) wp_die('模型凭据加密失败，原设置保留。');
-        }
-        $old_ai = $this->ai_settings();
-        if ($new_ai_key === null && Vela_Inquiry_Crypto::is_legacy_plaintext($old_ai['api_key'] ?? '')) {
-            $legacy = Vela_Inquiry_Crypto::decrypt($old_ai['api_key']);
-            $new_ai_key = Vela_Inquiry_Crypto::encrypt($legacy);
-            if (is_wp_error($new_ai_key) || !is_string($new_ai_key) || strpos($new_ai_key, 'v1:') !== 0) wp_die('旧版模型凭据迁移失败，原设置保留。');
-        }
-        $input = isset($_POST['search']) && is_array($_POST['search']) ? wp_unslash($_POST['search']) : [];
-        $new_search_keys = [];
-        foreach (['serper','tavily','brave','bing','google'] as $provider) {
-            $item = isset($input[$provider]) && is_array($input[$provider]) ? $input[$provider] : [];
-            $old_key = $this->search_settings()[$provider]['api_key'] ?? '';
-            $legacy_key = empty($item['api_key']) && Vela_Inquiry_Crypto::is_legacy_plaintext($old_key);
-            if (empty($item['api_key']) && !$legacy_key) continue;
-            $value = $legacy_key ? Vela_Inquiry_Crypto::decrypt($old_key) : (string) $item['api_key'];
-            $encrypted = Vela_Inquiry_Crypto::encrypt($value);
-            if (is_wp_error($encrypted) || !is_string($encrypted) || strpos($encrypted, 'v1:') !== 0) wp_die('搜索凭据加密失败；所有原设置均保留。');
-            $new_search_keys[$provider] = $encrypted;
-        }
-        $mail_configuration = Vela_Inquiry_Mail_Settings::enabled()
-            ? Vela_Inquiry_Mail_Settings::save($old, $_POST)
-            : array_intersect_key($old, array_flip(array_merge(Vela_Inquiry_Mail_Settings::fields(), ['mail_provider','mail_connections','mail_transport','api_provider'])));
-        if (is_wp_error($mail_configuration)) wp_die(esc_html($mail_configuration->get_error_message()));
-        $prescreen_secret = Vela_Inquiry_Antispam::save_secret($old['prescreen_secret'] ?? '',
-            isset($_POST['prescreen_secret']) ? wp_unslash($_POST['prescreen_secret']) : '', !empty($_POST['prescreen_clear_secret']));
-        if (is_wp_error($prescreen_secret)) wp_die(esc_html($prescreen_secret->get_error_message()));
-        $new = [
-            'auto_forms'=>!empty($_POST['auto_forms']),
-            'secret'=>isset($_POST['secret']) ? sanitize_text_field(wp_unslash($_POST['secret'])) : $old['secret'],
-            'ip_whitelist'=>isset($_POST['ip_whitelist']) ? sanitize_textarea_field(wp_unslash($_POST['ip_whitelist'])) : '',
-            'rate_limit'=>max(1, (int)($_POST['rate_limit'] ?? 5)),
-            'rate_window'=>max(60, (int)($_POST['rate_window'] ?? 600)),
-            'dedupe_window'=>max(0, (int)($_POST['dedupe_window'] ?? 15)),
-            'prescreen_enabled'=>isset($_POST['prescreen_present']) ? !empty($_POST['prescreen_enabled']) : ($old['prescreen_enabled'] ?? true),
-            'prescreen_min_seconds'=>max(0, min(30, (int)($_POST['prescreen_min_seconds'] ?? ($old['prescreen_min_seconds'] ?? 3)))),
-            'prescreen_review_score'=>max(1, min(3, (int)($_POST['prescreen_review_score'] ?? ($old['prescreen_review_score'] ?? 2)))),
-            'prescreen_provider'=>in_array($_POST['prescreen_provider'] ?? '', ['','turnstile','hcaptcha','recaptcha'], true) ? sanitize_key($_POST['prescreen_provider'] ?? '') : '',
-            'prescreen_site_key'=>sanitize_text_field(wp_unslash($_POST['prescreen_site_key'] ?? ($old['prescreen_site_key'] ?? ''))),
-            'prescreen_secret'=>$prescreen_secret,
-            'retention_days'=>max(0, (int)($_POST['retention_days'] ?? 0)),
-            'digest_time'=>$old['digest_time'],
-            'report_schedules'=>Vela_Inquiry_Reports::clean_schedules(is_array($_POST['report_schedules'] ?? null) ? wp_unslash($_POST['report_schedules']) : []),
-            'report_skip_empty'=>!empty($_POST['report_skip_empty']),
-            'report_csv'=>!empty($_POST['report_csv']),
-            'primary_email'=>sanitize_email(wp_unslash($_POST['primary_email'] ?? '')),
-            'from_email'=>Vela_Inquiry_Mail_Settings::enabled() ? sanitize_email(wp_unslash($_POST['from_email'] ?? ($old['from_email'] ?? ''))) : ($old['from_email'] ?? ''),
-            'from_name'=>Vela_Inquiry_Mail_Settings::enabled() ? sanitize_text_field(wp_unslash($_POST['from_name'] ?? '')) : ($old['from_name'] ?? ''),
-            'retry_limit'=>max(1, (int)($_POST['retry_limit'] ?? 2)),
-            'retry_interval'=>max(0, (int)($_POST['retry_interval'] ?? 0)),
-            'daily_send_limit'=>max(0, (int)($_POST['daily_send_limit'] ?? 0)),
-            'auto_reassign'=>!empty($_POST['auto_reassign']),
-            'verify_source'=>!empty($_POST['verify_source']),
-            'upload_max_mb'=>max(1, (int)($_POST['upload_max_mb'] ?? 10)),
-            'upload_max_files'=>max(1, (int)($_POST['upload_max_files'] ?? 5)),
-            'allowed_types'=>sanitize_textarea_field(wp_unslash($_POST['allowed_types'] ?? '')),
-        ];
-        $new = array_merge($new, $mail_configuration);
-        $ai = [
-            'provider'=>($_POST['provider'] ?? 'openai') === 'claude' ? 'claude' : 'openai',
-            'base_url'=>esc_url_raw(wp_unslash($_POST['base_url'] ?? '')) ?: 'https://api.openai.com/v1',
-            'api_key'=>$old_ai['api_key'],
-            'model'=>sanitize_text_field(wp_unslash($_POST['model'] ?? '')),
-            'timeout'=>max(10, (int)($_POST['timeout'] ?? 60)),
-            'retries'=>max(0, (int)($_POST['retries'] ?? 1)),
-            'max_tokens'=>max(500, (int)($_POST['max_tokens'] ?? 3000)),
-            'temperature'=>max(0, min(2, (float)($_POST['temperature'] ?? 0.1))),
-            'search_results_per_query'=>max(1, (int)($_POST['search_results_per_query'] ?? 5)),
-            'search_total_chars'=>max(1000, (int)($_POST['search_total_chars'] ?? 30000)),
-            'search_timeout'=>max(5, (int)($_POST['search_timeout'] ?? 20)),
-            'search_cache_days'=>max(0, (int)($_POST['search_cache_days'] ?? 7)),
-            'input_cost_per_m'=>max(0, (float)($_POST['input_cost_per_m'] ?? 0)),
-            'output_cost_per_m'=>max(0, (float)($_POST['output_cost_per_m'] ?? 0)),
-            'search_cost_per_call'=>max(0, (float)($_POST['search_cost_per_call'] ?? 0)),
-            'google_cx'=>'',
-        ];
-        if ($new_ai_key !== null) $ai['api_key'] = $new_ai_key;
-        $old_search = $this->search_settings();
-        $search = [];
-        foreach (['serper','tavily','brave','bing','google'] as $provider) {
-            $item = isset($input[$provider]) && is_array($input[$provider]) ? $input[$provider] : [];
-            $search[$provider] = [
-                'enabled'=>!empty($item['enabled']),
-                'api_key'=>$old_search[$provider]['api_key'] ?? '',
-                'endpoint'=>esc_url_raw($item['endpoint'] ?? ($old_search[$provider]['endpoint'] ?? '')),
-                'params'=>sanitize_textarea_field($item['params'] ?? ($old_search[$provider]['params'] ?? '')),
-                'cx'=>sanitize_text_field($item['cx'] ?? ($old_search[$provider]['cx'] ?? '')),
-            ];
-            if (isset($new_search_keys[$provider])) $search[$provider]['api_key'] = $new_search_keys[$provider];
-        }
-        update_option('vela_inquiry_settings', $new, false);
-        update_option('vela_ai_settings', $ai, false);
-        update_option('vela_search_settings', $search, false);
-        if (isset($_POST['ai_prompts']) && is_array($_POST['ai_prompts'])) {
-            $prompts = [];
-            foreach (['spam','background','summary'] as $prompt_key) {
-                $prompts[$prompt_key] = sanitize_textarea_field(wp_unslash($_POST['ai_prompts'][$prompt_key] ?? ''));
-            }
-            update_option('vela_ai_prompts', $prompts, false);
-        }
-        if (isset($_POST['email_templates']) && is_array($_POST['email_templates'])) {
-            Vela_Email_Templates::save(wp_unslash($_POST['email_templates']));
-        }
-        update_option('vela_uninstall_delete_data', !empty($_POST['uninstall_delete_data']) ? 'yes' : 'no', false);
-        if (class_exists('Vela_Features') && isset($_POST['feature_controls']) && !Vela_Features::save_fields(wp_unslash($_POST['feature_controls']))) wp_die('功能开关保存失败，请重新载入设置。');
-        if (class_exists('Vela_Features')) Vela_Features::reconcile(); else Vela_Inquiry_Reports::schedule(true);
+        $result = (new Vela_Inquiry_Settings_Save())->save($_POST);
+        if (is_wp_error($result)) wp_die(esc_html($result->get_error_message()));
         wp_safe_redirect(admin_url('admin.php?page=vela-inquiry&tab=settings&updated=1'));
         exit;
     }
