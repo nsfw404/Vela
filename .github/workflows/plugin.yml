@@ -14,14 +14,14 @@ jobs:
       matrix:
         php: ['8.0', '8.2', '8.3']
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: python3 tools/check-migration-baseline.py
       - uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
           coverage: none
       - run: find vela -type f -name '*.php' -print0 | xargs -0 -n1 php -l
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: '24'
       - run: find vela/assets -type f -name '*.js' -print0 | xargs -0 -n1 node --check
@@ -32,7 +32,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Match tag and package version
         env:
           TAG: ${{ github.ref_name }}
