@@ -130,7 +130,10 @@ HTML;
             if ($closing) {
                 if ($name === 'head') $head = $start;
                 if ($name === 'form' && $open !== null) {
-                    if (!$open['skip']) $forms[] = $open;
+                    if (!$open['skip']) {
+                        $open['end'] = $start;
+                        $forms[] = $open;
+                    }
                     $open = null;
                 }
                 continue;
@@ -165,6 +168,17 @@ HTML;
         $fields = $product_fields = $edits = [];
         $live = $state === 'live';
         $endpoint = $live ? admin_url('admin-post.php') : 'about:blank';
+        $submit_start = null;
+        foreach ($form['controls'] as $control_start=>$control) {
+            list($control_type, , $control_attrs) = $control;
+            if (isset($control_attrs['disabled'])) continue;
+            $button_type = strtolower($control_attrs['type'] ?? ($control_type === 'button' ? 'submit' : ''));
+            if (($control_type === 'button' && $button_type === 'submit')
+                || ($control_type === 'input' && in_array($button_type, ['submit','image'], true))) {
+                $submit_start = $control_start;
+                break;
+            }
+        }
         foreach ($controls as $start=>list($type, $tag, $attrs)) {
             if (isset($attrs['formmethod']) && strtolower($attrs['formmethod']) !== 'post') return [];
             if (isset($attrs['formaction']) && !self::endpoint($attrs['formaction'], $modern)) return [];
@@ -233,15 +247,27 @@ HTML;
             $extra .= '<div aria-hidden="true" style="position:absolute!important;left:-10000px!important;width:1px!important;height:1px!important;overflow:hidden!important" tabindex="-1"><label>Leave this field empty<input type="text" name="' . Vela_Inquiry_Antispam::HONEYPOT_FIELD . '" value="" autocomplete="off" tabindex="-1"></label></div>';
             $extra .= '<input type="hidden" name="' . Vela_Inquiry_Antispam::TOKEN_FIELD . '" value="' . esc_attr(Vela_Inquiry_Antispam::token()) . '">';
         }
+        $captcha_widget = '';
         if ($live && $captcha_provider !== '' && $captcha_site_key !== '') {
             $site_key = esc_attr($captcha_site_key);
-            if ($captcha_provider === 'turnstile') $extra .= '<div class="cf-turnstile" data-sitekey="' . $site_key . '"></div>';
-            elseif ($captcha_provider === 'hcaptcha') $extra .= '<div class="h-captcha" data-sitekey="' . $site_key . '"></div>';
-            else $extra .= '<div class="g-recaptcha" data-sitekey="' . $site_key . '"></div>';
+            if ($captcha_provider === 'turnstile') $captcha_widget = '<div class="cf-turnstile" data-sitekey="' . $site_key . '"></div>';
+            elseif ($captcha_provider === 'hcaptcha') $captcha_widget = '<div class="h-captcha" data-sitekey="' . $site_key . '"></div>';
+            else $captcha_widget = '<div class="g-recaptcha" data-sitekey="' . $site_key . '"></div>';
         }
         if (!$live) {
             $message = $state === 'preview' ? 'Preview only. This enquiry will not be sent.' : 'Online enquiries are temporarily unavailable. Please contact us by email or WhatsApp.';
             $extra = '<p role="status" data-vela-form-notice>' . $message . '</p>';
+        }
+        if ($captcha_widget !== '') {
+            if ($submit_start !== null) {
+                $submit_tag = $controls[$submit_start][1];
+                if (isset($edits[$submit_start])) $edits[$submit_start][1] = $captcha_widget . $edits[$submit_start][1];
+                else $edits[$submit_start] = [$submit_tag, $captcha_widget . $submit_tag];
+            } elseif (isset($form['end'])) {
+                $edits[$form['end']] = ['', $captcha_widget];
+            } else {
+                $extra .= $captcha_widget;
+            }
         }
         foreach ($form['slots'] as $start=>$tag) $edits[$start] = [$tag, ''];
         $changes = ['action'=>$endpoint,'method'=>$live ? 'post' : 'dialog','enctype'=>'multipart/form-data','data-vela-form-state'=>$state,
