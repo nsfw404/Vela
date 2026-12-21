@@ -180,7 +180,8 @@ final class Vela_Inquiry_Admin {
             exit;
         }
         $actions = new Vela_Inquiry_Actions();
-        foreach ($ids as $id) $actions->apply($id, $action);
+        $now = current_time('mysql');
+        foreach ($ids as $id) $actions->apply($id, $action, $now);
         Vela_Inquiry_Submission::log(0, 'bulk', '批量操作询盘：' . $action, ['ids'=>$ids]);
         wp_safe_redirect(add_query_arg(['bulk_result'=>count($ids)], wp_get_referer() ?: admin_url('admin.php?page=vela-inquiry&tab=inquiries')));
         exit;

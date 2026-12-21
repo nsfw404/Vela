@@ -5,13 +5,13 @@ if (!defined('ABSPATH')) exit;
 final class Vela_Inquiry_Actions {
 
     /** Apply one supported manager action; request authorization stays in the controller. */
-    public function apply($id, $action) {
+    public function apply($id, $action, $now = null) {
         global $wpdb;
         $id = (int) $id;
         if ($id < 1) return false;
 
         $table = $wpdb->prefix . 'vela_inquiries';
-        $now = current_time('mysql');
+        if ($now === null) $now = current_time('mysql');
         switch ($action) {
             case 'retry':
                 $wpdb->update($table, ['status'=>'pending','grade'=>'','error'=>'','updated_at'=>$now], ['id'=>$id]);
