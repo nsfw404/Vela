@@ -233,7 +233,7 @@
   },
   {
     "path": "vela/includes/class-redis-cache.php",
-    "sha256": "a40d7025b3958ed1df4332635928fad5507cc8ee9ff4cbcdc0ffe50adfb395c0"
+    "sha256": "e6a6fe8c108622f07783089213a56576e68b447f90ac87676292996e070d4353"
   },
   {
     "path": "vela/includes/class-release-history.php",
@@ -297,7 +297,7 @@
   },
   {
     "path": "vela/includes/inquiry/class-form-renderer.php",
-    "sha256": "d6afc99259bdf867cef88abb53fb7cdd34f7657a61494e5f8a9a81b6bcfbfeba"
+    "sha256": "8b16ee122aed8d85c62ab97a77a6e5175fd633a05a01e6d3f4ec51f8ef3f08fb"
   },
   {
     "path": "vela/includes/inquiry/class-mail-oauth.php",
@@ -469,6 +469,6 @@
   },
   {
     "path": "vela/vela.php",
-    "sha256": "b7b4ba52e2d0fc0f56c92bf21021b6f5cacf65020f59d5bdcace8ac12cf71908"
+    "sha256": "3c80508fc52fe5321e55544cb855ee26fa59428f919e900364ea2a920ff194fc"
   }
 ]

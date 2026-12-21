@@ -1,5 +1,11 @@
 # 更新日志
 
+## 1.0.8 — 2026-12-21
+
+- 将 Turnstile、hCaptcha 和 Google reCAPTCHA 控件插入可识别 Vela 表单的提交按钮上方；没有 submit control 时回退到表单结束前。
+- Redis 连接测试继续隐藏服务器原始错误和凭据，但会区分连接、解密、认证、数据库选择、超时及读写响应阶段，失败继续回退 WordPress 缓存。
+- 本机历史回归、真实 WordPress/MySQL 集成与 Redis 诊断回归覆盖 widget 定位和安全错误分类；真实 provider challenge 与远程 Redis 仍需现场凭据/服务验证。
+
 ## 1.0.7 — 2026-12-21
 
 - 将询盘设置输入处理、凭据预检和保存协调移出后台控制器；控制器仍负责 capability、nonce、错误响应和 redirect。

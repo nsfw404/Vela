@@ -135,7 +135,23 @@ final class Vela_Redis_Cache {
             $value=wp_generate_uuid4();
             if ($connection->command(['SET',$key,$value,'EX',10])!=='OK' || $connection->command(['GET',$key])!==$value || $connection->command(['DEL',$key])!==1) throw new RuntimeException('readwrite');
             delete_transient(self::circuit_key()); return ['ok'=>true,'message'=>'Redis 连接、认证、数据库选择、写入、读取和临时键清理通过。'];
-        } catch (Throwable $error) { return ['ok'=>false,'message'=>'Redis 未通过读写检查。请检查服务、地址、认证、数据库权限或 TLS；失败时页面继续使用 WordPress 缓存。']; }
+        } catch (Throwable $error) {
+            $code=$error->getMessage();
+            $hints=[
+                'socket'=>'当前 PHP 未提供 socket stream 支持',
+                'connect'=>'PHP 服务器无法建立 Redis TCP/TLS 连接；检查 Redis 主机、端口、DNS、防火墙及 TLS 模式',
+                'credential'=>'已保存的 Redis 凭据无法在当前站点解密；请检查站点加密盐是否保持一致',
+                'auth'=>'Redis AUTH 被拒绝；检查 ACL 用户名/密码及该用户是否允许连接',
+                'database'=>'Redis 数据库选择被拒绝；检查数据库编号范围与用户 SELECT 权限',
+                'timeout'=>'Redis 在配置的连接/读写时限内未响应；检查网络延迟、服务负载或 ACL',
+                'write'=>'Redis 写命令期间连接中断；检查服务状态、网络和写入权限',
+                'read'=>'Redis 读取期间连接中断；检查服务状态与连接稳定性',
+                'reply'=>'Redis 命令返回错误或 RESP 响应无效；检查 PING/SET/GET/DEL 权限及服务兼容性',
+                'size'=>'Redis 响应超出客户端安全上限',
+            ];
+            $hint=$hints[$code]??'Redis PING 或临时键读写检查失败；检查 Redis 服务、ACL 与命令权限';
+            return ['ok'=>false,'message'=>$hint.'。失败时页面继续使用 WordPress 缓存。'];
+        }
         finally { if ($connection) $connection->close(); }
     }
     private function guard($action) { if (!current_user_can('manage_options')) wp_die('权限不足'); check_admin_referer($action); }

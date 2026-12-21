@@ -3,9 +3,9 @@
 **Vela · 轻装建站，自在远航。** HTML-first 的 WordPress 轻量建站插件。
 开发者维护原生 HTML / CSS / JavaScript，WordPress 提供内容、用户权限、媒体和路由，Vela 负责模板、草稿预览、代码发布、SEO、缓存和询盘。
 
-当前版本：**1.0.7**。WordPress **6.0+**，PHP **8.0+**；本机限定验收及公开 Release 核验结果写入版本发布记录。
+当前版本：**1.0.8**。WordPress **6.0+**，PHP **8.0+**；本机限定验收及公开 Release 核验结果写入版本发布记录。
 
-1.0.7 抽离询盘设置保存协调逻辑，保留凭据失败关闭；1.0.6 补齐询盘批量操作共享时间戳合同；1.0.5 整理询盘后台单条与批量状态操作的内部实现，保留现有权限、nonce、状态与响应行为；1.0.4 增加 Turnstile、hCaptcha、reCAPTCHA v2 Checkbox 三种可选的人机验证；1.0.3 增加统一非 AI 询盘初筛。历史版本 Release 保持冻结，历史 0.30.x 记录不表示当前版本仍处于该版本线。
+1.0.8 将 Turnstile、hCaptcha、reCAPTCHA v2 Checkbox 控件移动到可识别 Vela 表单的提交按钮上方，并改进 Redis 安全连接诊断；1.0.7 抽离询盘设置保存协调逻辑，保留凭据失败关闭；1.0.6 补齐询盘批量操作共享时间戳合同；1.0.5 整理询盘后台单条与批量状态操作的内部实现，保留现有权限、nonce、状态与响应行为；1.0.4 增加三种可选的人机验证；1.0.3 增加统一非 AI 询盘初筛。历史版本 Release 保持冻结，历史 0.30.x 记录不表示当前版本仍处于该版本线。
 
 ## 安装
 
@@ -21,10 +21,10 @@ GitHub 自动生成的 Source code 压缩包用于阅读源码。直接安装请
 - 页面 HTML / CSS / JavaScript、站点模板、自定义内容类型与字段。
 - 代码草稿、受限预览、正式发布、发布历史与备份。
 - SEO 元数据、结构化数据、重定向及诊断。
-- 可选页面缓存与依赖失效；Redis/CDN 集成需要单独配置和验证。
+- 可选页面缓存与依赖失效；Redis/CDN 集成需要单独配置和验证。Redis 连接诊断按安全阶段分类但不披露凭据。
 - 询盘表单及可选 AI、邮件集成；外部服务需要独立账号与密钥。
 - 内置非 AI 询盘初筛：识别的 Vela 表单带隐藏检测字段和时效凭证，疑似记录保留待复核，不自动分析、分配或即时通知；这不是可靠的人机验证，可能误判，需人工复核。
-- 可选 Turnstile、hCaptcha 或 reCAPTCHA v2 Checkbox；已识别 Vela 表单自动显示控件，REST/AJAX/admin-post 等服务端统一核验。需自行申请服务商密钥；验证失败或服务不可用时拒绝提交。
+- 可选 Turnstile、hCaptcha 或 reCAPTCHA v2 Checkbox；已识别 Vela 表单的控件显示在提交按钮上方，REST/AJAX/admin-post 等服务端统一核验。需自行申请服务商密钥；验证失败或服务不可用时拒绝提交。
 
 询盘附件默认保存到 `dirname(ABSPATH)/vela-private-inquiries`，也可通过 `VELA_INQUIRY_PRIVATE_DIR` 指定私有且 PHP 可写的目录。实现拒绝相对路径、symlink 根目录及 `ABSPATH` / 已知 `DOCUMENT_ROOT` 内位置；WordPress 在 Web 子目录时默认位置可能仍被拒绝，需配置 Web 根目录外目录。管理员和编辑者通过具有 nonce 的授权端点下载。升级前同时备份数据库及私有附件，旧 uploads 附件需完成受控迁移后才能撤去其旧公开副本。
 
