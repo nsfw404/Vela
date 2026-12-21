@@ -1,5 +1,6 @@
 <?php
 if (!defined('ABSPATH')) exit;
+require_once __DIR__ . '/class-actions.php';
 require_once __DIR__ . '/trait-admin-inquiry-view.php';
 require_once __DIR__ . '/trait-admin-workflow-view.php';
 require_once __DIR__ . '/trait-admin-operations-view.php';
@@ -169,7 +170,6 @@ final class Vela_Inquiry_Admin {
     }
 
     public function inquiry_bulk() {
-        global $wpdb;
         $this->guard('vela_inquiry_bulk');
         $ids = isset($_POST['inquiry_ids']) && is_array($_POST['inquiry_ids']) ? array_map('absint', wp_unslash($_POST['inquiry_ids'])) : [];
         $ids = array_values(array_unique(array_filter($ids)));
@@ -179,28 +179,8 @@ final class Vela_Inquiry_Admin {
             wp_safe_redirect(add_query_arg(['bulk_result'=>'empty'], wp_get_referer() ?: admin_url('admin.php?page=vela-inquiry&tab=inquiries')));
             exit;
         }
-        $table = $wpdb->prefix . 'vela_inquiries';
-        $now = current_time('mysql');
-        foreach ($ids as $id) {
-            switch ($action) {
-                case 'retry':
-                    $wpdb->update($table, ['status'=>'pending','grade'=>'','error'=>'','updated_at'=>$now], ['id'=>$id]);
-                    Vela_Queue::schedule('vela_inquiry_analyze_once', [$id]);
-                    break;
-                case 'assign':
-                    $wpdb->update($table, ['grade'=>'valid','status'=>'analyzed','updated_at'=>$now], ['id'=>$id]);
-                    Vela_Inquiry_Mailer::assign_and_notify($id);
-                    break;
-                case 'reassign':
-                    $wpdb->update($table, ['assigned_mailbox_id'=>0,'assigned_email'=>'','assigned_remark'=>'','status'=>'analyzed','updated_at'=>$now], ['id'=>$id]);
-                    Vela_Inquiry_Mailer::assign_and_notify($id);
-                    break;
-                case 'spam': $wpdb->update($table, ['grade'=>'spam','status'=>'spam','updated_at'=>$now], ['id'=>$id]); break;
-                case 'review': $wpdb->update($table, ['grade'=>'review','status'=>'review','updated_at'=>$now], ['id'=>$id]); break;
-                case 'close': $wpdb->update($table, ['status'=>'closed','updated_at'=>$now], ['id'=>$id]); break;
-                case 'delete': $this->delete_inquiry($id); break;
-            }
-        }
+        $actions = new Vela_Inquiry_Actions();
+        foreach ($ids as $id) $actions->apply($id, $action);
         Vela_Inquiry_Submission::log(0, 'bulk', '批量操作询盘：' . $action, ['ids'=>$ids]);
         wp_safe_redirect(add_query_arg(['bulk_result'=>count($ids)], wp_get_referer() ?: admin_url('admin.php?page=vela-inquiry&tab=inquiries')));
         exit;
@@ -231,28 +211,11 @@ final class Vela_Inquiry_Admin {
         } else {
             $rows = $wpdb->get_col($sql);
         }
-        foreach ((array) $rows as $id) $this->delete_inquiry((int) $id);
+        $actions = new Vela_Inquiry_Actions();
+        foreach ((array) $rows as $id) $actions->delete((int) $id);
         Vela_Inquiry_Submission::log(0, 'cleanup', '按条件清理询盘', ['status'=>$status,'days'=>$days,'count'=>count((array)$rows)]);
         wp_safe_redirect(add_query_arg(['cleanup_result'=>count((array)$rows)], wp_get_referer() ?: admin_url('admin.php?page=vela-inquiry&tab=inquiries')));
         exit;
-    }
-
-    private function delete_inquiry($id) {
-        global $wpdb;
-        $id = (int) $id;
-        if (!$id) return;
-        $row = $wpdb->get_row($wpdb->prepare("SELECT attachments FROM {$wpdb->prefix}vela_inquiries WHERE id = %d", $id), ARRAY_A);
-        if (!$row) return;
-        // Preserve attachments when deletion fails or a concurrent migration changed the row.
-        $deleted = $wpdb->delete($wpdb->prefix . 'vela_inquiries', ['id'=>$id, 'attachments'=>$row['attachments']], ['%d','%s']);
-        if (!$deleted) return;
-        $files = json_decode((string) $row['attachments'], true);
-        foreach ((array) $files as $file) {
-            if (is_array($file)) Vela_Inquiry_Attachments::delete($file);
-        }
-        $wpdb->delete($wpdb->prefix . 'vela_background_checks', ['inquiry_id'=>$id], ['%d']);
-        $wpdb->delete($wpdb->prefix . 'vela_assignments', ['inquiry_id'=>$id], ['%d']);
-        $wpdb->delete($wpdb->prefix . 'vela_usage_metrics', ['inquiry_id'=>$id], ['%d']);
     }
 
     public function clear_search_cache() {
@@ -288,30 +251,11 @@ final class Vela_Inquiry_Admin {
         return $defaults;
     }
     public function inquiry_action() {
-        global $wpdb;
         $this->guard('vela_inquiry_action_' . (int) ($_POST['inquiry_id'] ?? 0));
         $id = (int) ($_POST['inquiry_id'] ?? 0);
         $todo = isset($_POST['todo']) ? sanitize_key($_POST['todo']) : '';
         if (class_exists('Vela_Features') && in_array($todo, ['retry','assign','reassign'], true) && !Vela_Features::on('inquiries', true)) wp_die('询盘接收与处理已关闭，请先开启。');
-        $table = $wpdb->prefix . 'vela_inquiries';
-        $now = current_time('mysql');
-        switch ($todo) {
-            case 'retry':
-                $wpdb->update($table, ['status'=>'pending','grade'=>'','error'=>'','updated_at'=>$now], ['id'=>$id]);
-                Vela_Queue::schedule('vela_inquiry_analyze_once', [$id]);
-                break;
-            case 'assign':
-                $wpdb->update($table, ['grade'=>'valid','status'=>'analyzed','updated_at'=>$now], ['id'=>$id]);
-                Vela_Inquiry_Mailer::assign_and_notify($id);
-                break;
-            case 'reassign':
-                $wpdb->update($table, ['assigned_mailbox_id'=>0,'assigned_email'=>'','assigned_remark'=>'','status'=>'analyzed','updated_at'=>$now], ['id'=>$id]);
-                Vela_Inquiry_Mailer::assign_and_notify($id);
-                break;
-            case 'spam': $wpdb->update($table, ['grade'=>'spam','status'=>'spam','updated_at'=>$now], ['id'=>$id]); break;
-            case 'review': $wpdb->update($table, ['grade'=>'review','status'=>'review','updated_at'=>$now], ['id'=>$id]); break;
-            case 'close': $wpdb->update($table, ['status'=>'closed','updated_at'=>$now], ['id'=>$id]); break;
-        }
+        (new Vela_Inquiry_Actions())->apply($id, $todo);
         Vela_Inquiry_Submission::log($id, 'manual', '人工操作询盘：' . $todo, []);
         wp_safe_redirect(admin_url('admin.php?page=vela-inquiry&tab=inquiries&view=' . $id));
         exit;
