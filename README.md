@@ -3,9 +3,9 @@
 **Vela · 轻装建站，自在远航。** HTML-first 的 WordPress 轻量建站插件。
 开发者维护原生 HTML / CSS / JavaScript，WordPress 提供内容、用户权限、媒体和路由，Vela 负责模板、草稿预览、代码发布、SEO、缓存和询盘。
 
-当前版本：**1.0.4**。WordPress **6.0+**，PHP **8.0+**；本机限定验收及公开 Release 核验结果写入版本发布记录。
+当前版本：**1.0.5**。WordPress **6.0+**，PHP **8.0+**；本机限定验收及公开 Release 核验结果写入版本发布记录。
 
-1.0.4 增加 Turnstile、hCaptcha、reCAPTCHA v2 Checkbox 三种可选的人机验证；1.0.3 增加统一非 AI 询盘初筛。历史版本 Release 保持冻结，历史 0.30.x 记录不表示当前版本仍处于该版本线。
+1.0.5 整理询盘后台单条与批量状态操作的内部实现，保留现有权限、nonce、状态与响应行为；1.0.4 增加 Turnstile、hCaptcha、reCAPTCHA v2 Checkbox 三种可选的人机验证；1.0.3 增加统一非 AI 询盘初筛。历史版本 Release 保持冻结，历史 0.30.x 记录不表示当前版本仍处于该版本线。
 
 ## 安装
 

@@ -1,5 +1,10 @@
 # 更新日志
 
+## 1.0.5 — 2026-12-21
+
+- 重构询盘后台单条与批量操作的共享状态转移/删除逻辑，保留现有 action、权限/nonce、状态、队列/邮件/日志副作用和 redirect 合同。
+- 增加真实 WordPress/MySQL HTTP 管理操作检查；完整限定本机验收与未覆盖范围见本版本发布记录。
+
 ## 1.0.4 — 2026-12-20
 
 - 新增可选 Cloudflare Turnstile、hCaptcha、Google reCAPTCHA v2 Checkbox；默认不选择供应商，原有规则初筛仍可单独使用。
