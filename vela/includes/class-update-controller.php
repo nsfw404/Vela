@@ -114,7 +114,11 @@ final class Vela_Update_Controller {
             wp_nonce_field('vela_' . $item[0] . '_control'); Vela_Admin_UI::action_toggle($item[1],$item[2]);
             echo '</form><p class="ss-field-help">点击开关立即保存。</p></div></section>';
         }
-        echo '</div><section class="ss-card"><div class="ss-card-header"><h2>WordPress 更新屏蔽</h2><p>开启代表屏蔽该类更新检测与自动更新；保存后生效。</p></div><div class="ss-card-body">';
+        echo '</div><section class="ss-card"><div class="ss-card-header"><h2>Vela GitHub 更新</h2><p>只检查 nsfw404/Vela 的 GitHub 正式 Release；WordPress 原生更新页会显示可安装的新版本，下载前会校验 Release asset SHA256。</p></div><div class="ss-card-body">';
+        if (isset($_GET['github_checked'])) echo '<p role="status">已请求 GitHub Release 检查；请打开「插件」页查看可用更新。</p>';
+        echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '"><input type="hidden" name="action" value="vela_github_update_check">';
+        wp_nonce_field('vela_github_update_check');
+        echo '<button type="submit" class="ss-button">立即检查 GitHub 更新</button></form><p class="ss-field-help">不会启用自动更新，不会读取或发送本站凭据；GitHub 不可用时保留当前版本并显示 WordPress 原生更新结果。</p></div></section><section class="ss-card"><div class="ss-card-header"><h2>WordPress 更新屏蔽</h2><p>开启代表屏蔽该类更新检测与自动更新；保存后生效。</p></div><div class="ss-card-body">';
         if (isset($_GET['updated'])) echo '<p role="status">更新控制已保存。</p>';
         echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '"><input type="hidden" name="action" value="vela_update_control">';
         wp_nonce_field('vela_update_control'); $settings = $this->settings();
