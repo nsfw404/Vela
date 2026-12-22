@@ -1,5 +1,20 @@
 # 更新日志
 
+## 1.0.10 — 2026-12-22
+
+- 在「功能开关 → WordPress 功能」增加 Vela 官方 GitHub Release 手动检查，更新显示和执行仍由 WordPress 原生插件更新器处理。
+- 只接受 `nsfw404/Vela` 的 HTTPS stable `vX.Y.Z` release 和匹配的 ZIP asset；下载后重新校验 Release SHA256，失败即拒绝安装。
+- 不启用自动更新；更新按钮使用 capability/nonce，GitHub metadata 请求不跟随重定向、设置响应大小/超时限制并缓存失败以限制请求频率。
+- Updater synthetic regression / WordPress integration、完整真实 WP/MySQL 集成、隔离 ZIP 安装和 SHA256 结果见该 tag 的 GitHub Release notes；真实 GitHub 网络更新由 updater CI/config boundary outside local test simulation。
+
+## 1.0.9 — 2026-12-22
+
+- 在「功能开关 → WordPress 功能」增加 Vela 官方 GitHub Release 手动检查，并在 WordPress 原生插件更新页呈现可安装版本。
+- 更新源固定为 `nsfw404/Vela` stable Release；只接受预期 HTTPS asset URL 和 SHA256 asset digest，WordPress 下载后本地重新校验，摘要不符时拒绝交给安装器。
+- 不开启自动更新；网络失败/响应不合规不会提供包，人工检查支持清除短期失败/版本缓存后重试。
+- updater source 固定为 GitHub official API and asset path；安装器前重算 asset SHA256，不符合就拒绝。
+- Redis TCP/TLS 连接失败按安全类别提示 DNS、拒绝、超时、网络或 TLS 问题，不显示 transport warning、host 或凭据；缓存仍回退 WordPress。
+
 ## 1.0.8 — 2026-12-21
 
 - 将 Turnstile、hCaptcha 和 Google reCAPTCHA 控件插入可识别 Vela 表单的提交按钮上方；没有 submit control 时回退到表单结束前。

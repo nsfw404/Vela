@@ -4,10 +4,17 @@ if (!defined('ABSPATH')) exit;
 final class Vela_Update_Controller {
 
     const OPTION = 'vela_update_control';
+    const RELEASE_TRANSIENT = 'vela_github_latest_release';
+    const RELEASE_FAILURE_TRANSIENT = 'vela_github_latest_release_unavailable';
+    const RELEASE_API = 'https://api.github.com/repos/nsfw404/Vela/releases/latest';
+    const RELEASE_HOST = 'api.github.com';
+    const DOWNLOAD_HOST = 'github.com';
+    const PLUGIN_FILE = 'vela/vela.php';
 
     public function __construct() {
         add_action('admin_menu', [$this, 'menu'], 6);
         add_action('admin_post_vela_update_control', [$this, 'save_settings']);
+        add_action('admin_post_vela_github_update_check', [$this, 'check_github_update']);
         add_action('admin_post_vela_categories_control', [$this, 'save_categories']);
         add_action('admin_post_vela_mail_provider_control', [$this, 'save_mail_provider']);
         add_action('admin_post_vela_feature_control', [$this, 'save_feature']);
@@ -21,6 +28,8 @@ final class Vela_Update_Controller {
         add_filter('pre_set_site_transient_update_themes', [$this, 'filter_themes']);
         add_filter('pre_set_site_transient_update_core', [$this, 'filter_core']);
         add_filter('pre_set_site_transient_update_translations', [$this, 'filter_translations']);
+        add_filter('plugins_api', [$this, 'plugin_information'], 10, 3);
+        add_filter('upgrader_pre_download', [$this, 'verified_download'], 10, 3);
 
         // 二次保险：即使缓存被其他插件恢复，也不允许自动更新。
         add_filter('auto_update_plugin', [$this, 'disable_plugin'], 10, 2);
@@ -92,7 +101,11 @@ final class Vela_Update_Controller {
             wp_nonce_field('vela_' . $item[0] . '_control'); Vela_Admin_UI::action_toggle($item[1],$item[2]);
             echo '</form><p class="ss-field-help">点击开关立即保存。</p></div></section>';
         }
-        echo '</div><section class="ss-card"><div class="ss-card-header"><h2>WordPress 更新屏蔽</h2><p>开启代表屏蔽该类更新检测与自动更新；保存后生效。</p></div><div class="ss-card-body">';
+        echo '</div><section class="ss-card"><div class="ss-card-header"><h2>Vela GitHub 更新</h2><p>只检查 nsfw404/Vela 的 GitHub 正式 Release；WordPress 原生更新页会显示可安装的新版本，下载前会校验 Release asset SHA256。</p></div><div class="ss-card-body">';
+        if (isset($_GET['github_checked'])) echo '<p role="status">已请求 GitHub Release 检查；请打开「插件」页查看可用更新。</p>';
+        echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '"><input type="hidden" name="action" value="vela_github_update_check">';
+        wp_nonce_field('vela_github_update_check');
+        echo '<button type="submit" class="ss-button">立即检查 GitHub 更新</button></form><p class="ss-field-help">不会启用自动更新，不会读取或发送本站凭据；GitHub 不可用时保留当前版本并显示 WordPress 原生更新结果。</p></div></section><section class="ss-card"><div class="ss-card-header"><h2>WordPress 更新屏蔽</h2><p>开启代表屏蔽该类更新检测与自动更新；保存后生效。</p></div><div class="ss-card-body">';
         if (isset($_GET['updated'])) echo '<p role="status">更新控制已保存。</p>';
         echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '"><input type="hidden" name="action" value="vela_update_control">';
         wp_nonce_field('vela_update_control'); $settings = $this->settings();
@@ -148,9 +161,121 @@ final class Vela_Update_Controller {
         exit;
     }
 
+    public function check_github_update() {
+        if (!Vela_Capabilities::can_manage()) wp_die('权限不足');
+        check_admin_referer('vela_github_update_check');
+        delete_site_transient(self::RELEASE_TRANSIENT);
+        delete_site_transient('update_plugins');
+        delete_site_transient(self::RELEASE_FAILURE_TRANSIENT);
+        if (function_exists('wp_update_plugins')) wp_update_plugins();
+        wp_safe_redirect(add_query_arg(['page'=>'vela-updates', 'tab'=>'wordpress', 'github_checked'=>'1'], admin_url('admin.php')));
+        exit;
+    }
+
     public function filter_plugins($transient) {
-        if ($this->settings()['plugins'] && is_object($transient)) $transient->response = [];
+        if ($this->settings()['plugins'] && is_object($transient)) {
+            $transient->response = [];
+            return $transient;
+        }
+        if (is_object($transient)) {
+            $release = $this->latest_release();
+            if (is_array($release) && version_compare($release['version'], VELA_VERSION, '>')) {
+                $item = (object) [
+                    'id' => 'https://github.com/nsfw404/Vela',
+                    'slug' => 'vela',
+                    'plugin' => self::PLUGIN_FILE,
+                    'new_version' => $release['version'],
+                    'url' => $release['html_url'],
+                    'package' => $release['package'],
+                    'tested' => get_bloginfo('version'),
+                    'requires' => '6.0',
+                    'requires_php' => '8.0',
+                    'icons' => [],
+                ];
+                $transient->response[self::PLUGIN_FILE] = $item;
+            }
+        }
         return $transient;
+    }
+
+    public function plugin_information($result, $action, $args) {
+        if ($action !== 'plugin_information' || !is_object($args) || ($args->slug ?? '') !== 'vela') return $result;
+        $release = $this->latest_release();
+        if (!is_array($release)) return $result;
+        return (object) [
+            'name' => 'Vela', 'slug' => 'vela', 'version' => $release['version'],
+            'author' => '<a href="https://github.com/nsfw404">林凌</a>',
+            'homepage' => 'https://github.com/nsfw404/Vela', 'requires' => '6.0', 'requires_php' => '8.0',
+            'last_updated' => $release['published_at'], 'download_link' => $release['package'],
+            'sections' => ['description'=>'Vela 官方 GitHub Release。', 'changelog'=>nl2br(esc_html($release['body']))],
+            'icons' => [],
+        ];
+    }
+
+    public function verified_download($reply, $package, $upgrader) {
+        if (!is_string($package)) return $reply;
+        $parts = wp_parse_url($package);
+        if (!$parts || ($parts['scheme'] ?? '') !== 'https' || strtolower($parts['host'] ?? '') !== self::DOWNLOAD_HOST
+            || !preg_match('~\A/nsfw404/Vela/releases/download/v[0-9]+\.[0-9]+\.[0-9]+/vela-[0-9]+\.[0-9]+\.[0-9]+\.zip\z~D', $parts['path'] ?? '')) return $reply;
+        $release = $this->latest_release();
+        if (!is_array($release) || $package !== $release['package']) {
+            return new WP_Error('vela_update_release_changed', 'GitHub 上的 Vela Release 已变化或无法验证；请重新检查插件更新后再试。');
+        }
+        if (!function_exists('download_url')) return new WP_Error('vela_update_download', 'WordPress 下载组件不可用，无法校验 Vela 更新包。');
+        $file = download_url($package, 30);
+        if (is_wp_error($file)) return $file;
+        $hash = hash_file('sha256', $file);
+        if (!is_string($hash) || !hash_equals($release['digest'], strtolower($hash))) {
+            @unlink($file);
+            return new WP_Error('vela_update_digest', 'Vela 更新包 SHA256 与 GitHub Release 不一致，已拒绝安装。');
+        }
+        return $file;
+    }
+
+    private function latest_release() {
+        $cached = get_site_transient(self::RELEASE_TRANSIENT);
+        if (is_array($cached) && !empty($cached['version']) && !empty($cached['package'])) return $cached;
+        if (get_site_transient(self::RELEASE_FAILURE_TRANSIENT)) return false;
+        $response = wp_safe_remote_get(self::RELEASE_API, [
+            'headers'=>['Accept'=>'application/vnd.github+json', 'User-Agent'=>'Vela-WordPress-Update/'.VELA_VERSION],
+            'timeout'=>10, 'redirection'=>0, 'limit_response_size'=>1024 * 1024,
+        ]);
+        if (is_wp_error($response) || (int)wp_remote_retrieve_response_code($response) !== 200) {
+            set_site_transient(self::RELEASE_FAILURE_TRANSIENT, 1, 5 * MINUTE_IN_SECONDS);
+            return false;
+        }
+        $data = json_decode(wp_remote_retrieve_body($response), true);
+        if (!is_array($data) || !empty($data['draft']) || !empty($data['prerelease'])) {
+            set_site_transient(self::RELEASE_FAILURE_TRANSIENT, 1, 5 * MINUTE_IN_SECONDS);
+            return false;
+        }
+        $tag = is_string($data['tag_name'] ?? null) ? $data['tag_name'] : '';
+        if (!preg_match('/^v(\d+\.\d+\.\d+)$/D', $tag, $match)) {
+            set_site_transient(self::RELEASE_FAILURE_TRANSIENT, 1, 5 * MINUTE_IN_SECONDS);
+            return false;
+        }
+        $version = $match[1]; $asset = null;
+        foreach ((array)($data['assets'] ?? []) as $candidate) {
+            if (is_array($candidate) && ($candidate['name'] ?? '') === 'vela-' . $version . '.zip') { $asset = $candidate; break; }
+        }
+        $package = is_array($asset) && is_string($asset['browser_download_url'] ?? null) ? $asset['browser_download_url'] : '';
+        $digest = is_array($asset) && is_string($asset['digest'] ?? null) ? strtolower($asset['digest']) : '';
+        $parts = wp_parse_url($package);
+        $expected_path = '/nsfw404/Vela/releases/download/' . rawurlencode($tag) . '/vela-' . $version . '.zip';
+        if (!$parts || ($parts['scheme'] ?? '') !== 'https' || strtolower($parts['host'] ?? '') !== self::DOWNLOAD_HOST
+            || ($parts['path'] ?? '') !== $expected_path || !preg_match('/^sha256:[a-f0-9]{64}$/', $digest)) {
+            set_site_transient(self::RELEASE_FAILURE_TRANSIENT, 1, 5 * MINUTE_IN_SECONDS);
+            return false;
+        }
+        $release = [
+            'version'=>$version, 'package'=>$package, 'digest'=>substr($digest, 7),
+            'html_url'=>is_string($data['html_url'] ?? null) ? $data['html_url'] : 'https://github.com/nsfw404/Vela/releases/tag/' . rawurlencode($tag),
+            'published_at'=>is_string($data['published_at'] ?? null) ? $data['published_at'] : '',
+            'body'=>is_string($data['body'] ?? null) ? $data['body'] : '',
+        ];
+        delete_site_transient(self::RELEASE_FAILURE_TRANSIENT);
+        set_site_transient(self::RELEASE_TRANSIENT, $release, 12 * HOUR_IN_SECONDS);
+        return $release;
     }
 
     public function filter_themes($transient) {
@@ -174,5 +299,3 @@ final class Vela_Update_Controller {
     public function disable_translation($update, $item) { return $this->settings()['translations'] ? false : $update; }
     public function disable_core_email($send, $type) { return $this->settings()['core'] ? false : $send; }
 }
-
-
