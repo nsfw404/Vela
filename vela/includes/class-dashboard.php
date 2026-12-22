@@ -51,11 +51,6 @@ final class Vela_Dashboard {
         $spam = $this->stat("SELECT COUNT(*) FROM {$inquiries} WHERE status = 'spam'");
         $mailboxes = $this->stat("SELECT COUNT(*) FROM {$wpdb->prefix}vela_mailboxes WHERE status = 'active'");
 
-        $update = wp_parse_args((array) get_option('vela_update_control', []), [
-            'plugins' => false, 'themes' => false, 'core' => false, 'translations' => false,
-        ]);
-        $update_all = $update['plugins'] && $update['themes'] && $update['core'] && $update['translations'];
-
         $can_manage = Vela_Capabilities::can_manage();
         $can_admin = current_user_can('manage_options');
 
@@ -133,7 +128,7 @@ final class Vela_Dashboard {
                     </div>
                 </a>
 
-                <!-- 更新控制 -->
+                <!-- 功能开关 -->
                 <?php if ($can_manage) : ?>
                 <a href="<?php echo esc_url(admin_url('admin.php?page=vela-updates')); ?>"
                    class="ss-card group bg-white border border-slate-200 p-6 no-underline transition hover:border-blue-300 flex flex-col min-h-[200px]">
@@ -141,14 +136,23 @@ final class Vela_Dashboard {
                         <span class="dashicons dashicons-shield"></span>
                     </div>
                     <h2 class="text-lg font-bold text-slate-900 m-0">功能开关</h2>
-                    <p class="text-[13px] text-slate-500 leading-relaxed mt-2 mb-0 flex-1">一键开启或关闭全站评论，控制插件、主题、WordPress 核心与翻译包的更新检测与自动更新。</p>
+                    <p class="text-[13px] text-slate-500 leading-relaxed mt-2 mb-0 flex-1">管理 Vela 模块、全站评论，以及插件、主题、WordPress 核心与翻译包的更新屏蔽。</p>
                     <div class="flex items-center justify-between mt-5">
-                        <span class="inline-flex items-center gap-1.5 text-[12px] font-semibold px-3 py-1 rounded-full <?php echo $update_all ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'; ?>">
-                            <span class="w-1.5 h-1.5 rounded-full <?php echo $update_all ? 'bg-emerald-500' : 'bg-slate-400'; ?>"></span>
-                            <?php echo Vela_Comments_Controller::enabled() ? '评论已开启' : '评论已关闭'; ?> · <?php echo $update_all ? '更新已全部屏蔽' : '更新部分开启'; ?>
+                        <span class="inline-flex items-center gap-1.5 text-[12px] font-semibold px-3 py-1 rounded-full <?php echo Vela_Comments_Controller::enabled() ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'; ?>">
+                            <span class="w-1.5 h-1.5 rounded-full <?php echo Vela_Comments_Controller::enabled() ? 'bg-emerald-500' : 'bg-slate-400'; ?>"></span>
+                            <?php echo Vela_Comments_Controller::enabled() ? '评论已开启' : '评论已关闭'; ?>
                         </span>
                         <span class="text-blue-600 text-[13px] font-semibold group-hover:translate-x-0.5 transition">进入 →</span>
                     </div>
+                </a>
+                <a href="<?php echo esc_url(admin_url('admin.php?page=vela-check-updates')); ?>"
+                   class="ss-card group bg-white border border-slate-200 p-6 no-underline transition hover:border-blue-300 flex flex-col min-h-[200px]">
+                    <div class="w-12 h-12 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center text-[24px] mb-4 group-hover:bg-violet-600 group-hover:text-white transition">
+                        <span class="dashicons dashicons-update"></span>
+                    </div>
+                    <h2 class="text-lg font-bold text-slate-900 m-0">检测更新</h2>
+                    <p class="text-[13px] text-slate-500 leading-relaxed mt-2 mb-0 flex-1">手动检测 Vela 是否有可用更新；不会自动安装。</p>
+                    <div class="flex items-center justify-end mt-5"><span class="text-blue-600 text-[13px] font-semibold group-hover:translate-x-0.5 transition">检测 Vela 更新 →</span></div>
                 </a>
                 <?php endif; ?>
 

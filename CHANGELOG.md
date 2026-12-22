@@ -1,5 +1,13 @@
 # 更新日志
 
+## 1.0.11 — 2026-12-22
+
+- 将 Vela 更新检测从「功能开关 → WordPress 功能」中拆出，作为独立「检测更新」页面，并在仪表盘提供入口。
+- 使用「检测 Vela 更新」文案；后台界面不显示更新源仓库标识。检测结果仍由 WordPress 原生插件更新页呈现，不会自动安装。
+- PHP lint 185 文件、结构检查 91 个插件 PHP 文件、历史 regression 57/57 通过；Docker WordPress 7.2 / PHP 8.3.37 / MySQL 8.4.13 integration 成功，updater synthetic WordPress integration 6 项通过。
+- 安装包 118 文件 / 91 PHP，545,551 bytes，SHA256 `36BE0B62E5D4A5EFA6AC5A526883611A3A03169BF453733DF2410F5475FA8A34`；isolated ZIP install + smoke13 + antispam13 + hardening36 passed。远端 Release 交付待执行。
+- 完整测试与公开交付状态见本版本发布说明。
+
 ## 1.0.10 — 2026-12-22
 
 - 在「功能开关 → WordPress 功能」增加 Vela 官方 GitHub Release 手动检查，更新显示和执行仍由 WordPress 原生插件更新器处理。

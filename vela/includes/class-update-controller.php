@@ -50,6 +50,7 @@ final class Vela_Update_Controller {
 
     public function menu() {
         add_submenu_page('vela', '站点功能开关', '功能开关', Vela_Capabilities::MANAGE, 'vela-updates', [$this, 'render_page']);
+        add_submenu_page('vela', '检测更新', '检测更新', Vela_Capabilities::MANAGE, 'vela-check-updates', [$this, 'render_update_page']);
     }
 
     public function render_page() {
@@ -62,6 +63,18 @@ final class Vela_Update_Controller {
         echo '</nav>';
         if ($wordpress) $this->render_wordpress_controls(); else $this->render_plugin_controls();
         echo '</div>'; Vela_Admin_UI::close();
+    }
+
+    public function render_update_page() {
+        if (!Vela_Capabilities::can_manage()) wp_die('权限不足');
+        Vela_Admin_UI::head(); Vela_Admin_UI::open();
+        Vela_Admin_UI::page_header('检测更新', '手动检测 Vela 是否有可用更新');
+        echo '<div class="' . esc_attr(Vela_Admin_UI::WIDTH) . '"><section class="ss-card"><div class="ss-card-header"><h2>Vela 更新</h2><p>检测 Vela 是否有新版本；如有可用更新，可在 WordPress「插件」页面查看并安装。</p></div><div class="ss-card-body">';
+        if (isset($_GET['update_checked'])) echo '<p role="status">已完成 Vela 更新检测；如有新版本，请在「插件」页面查看并安装。</p>';
+        echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '"><input type="hidden" name="action" value="vela_github_update_check">';
+        wp_nonce_field('vela_github_update_check');
+        echo '<button type="submit" class="ss-button ss-button-primary">检测 Vela 更新</button></form><p class="ss-field-help">仅检测更新，不会自动安装或开启自动更新。</p></div></section></div>';
+        Vela_Admin_UI::close();
     }
 
     private function render_plugin_controls() {
@@ -101,11 +114,7 @@ final class Vela_Update_Controller {
             wp_nonce_field('vela_' . $item[0] . '_control'); Vela_Admin_UI::action_toggle($item[1],$item[2]);
             echo '</form><p class="ss-field-help">点击开关立即保存。</p></div></section>';
         }
-        echo '</div><section class="ss-card"><div class="ss-card-header"><h2>Vela GitHub 更新</h2><p>只检查 nsfw404/Vela 的 GitHub 正式 Release；WordPress 原生更新页会显示可安装的新版本，下载前会校验 Release asset SHA256。</p></div><div class="ss-card-body">';
-        if (isset($_GET['github_checked'])) echo '<p role="status">已请求 GitHub Release 检查；请打开「插件」页查看可用更新。</p>';
-        echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '"><input type="hidden" name="action" value="vela_github_update_check">';
-        wp_nonce_field('vela_github_update_check');
-        echo '<button type="submit" class="ss-button">立即检查 GitHub 更新</button></form><p class="ss-field-help">不会启用自动更新，不会读取或发送本站凭据；GitHub 不可用时保留当前版本并显示 WordPress 原生更新结果。</p></div></section><section class="ss-card"><div class="ss-card-header"><h2>WordPress 更新屏蔽</h2><p>开启代表屏蔽该类更新检测与自动更新；保存后生效。</p></div><div class="ss-card-body">';
+        echo '</div><section class="ss-card"><div class="ss-card-header"><h2>WordPress 更新屏蔽</h2><p>开启代表屏蔽该类更新检测与自动更新；保存后生效。</p></div><div class="ss-card-body">';
         if (isset($_GET['updated'])) echo '<p role="status">更新控制已保存。</p>';
         echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '"><input type="hidden" name="action" value="vela_update_control">';
         wp_nonce_field('vela_update_control'); $settings = $this->settings();
@@ -168,7 +177,7 @@ final class Vela_Update_Controller {
         delete_site_transient('update_plugins');
         delete_site_transient(self::RELEASE_FAILURE_TRANSIENT);
         if (function_exists('wp_update_plugins')) wp_update_plugins();
-        wp_safe_redirect(add_query_arg(['page'=>'vela-updates', 'tab'=>'wordpress', 'github_checked'=>'1'], admin_url('admin.php')));
+        wp_safe_redirect(add_query_arg(['page'=>'vela-check-updates', 'update_checked'=>'1'], admin_url('admin.php')));
         exit;
     }
 
