@@ -233,7 +233,7 @@
   },
   {
     "path": "vela/includes/class-redis-cache.php",
-    "sha256": "e6a6fe8c108622f07783089213a56576e68b447f90ac87676292996e070d4353"
+    "sha256": "4dba6d2deca253e87ca5cca73ed6f61e3f6bdd36cb2092c9681603b906a7dc39"
   },
   {
     "path": "vela/includes/class-release-history.php",
@@ -261,7 +261,7 @@
   },
   {
     "path": "vela/includes/class-update-controller.php",
-    "sha256": "a6e7ed7ecc2197b859f3d1a77f7670b1a9beb659a2cdc06460731671cba63622"
+    "sha256": "5b763883fee3ab2d15e1fa9ca4c05f14ba927cc34a145ab146fba037df7e6636"
   },
   {
     "path": "vela/includes/comments/disabled.php",
@@ -469,6 +469,6 @@
   },
   {
     "path": "vela/vela.php",
-    "sha256": "3c80508fc52fe5321e55544cb855ee26fa59428f919e900364ea2a920ff194fc"
+    "sha256": "a64e916925e360dfe20392bc5dff04cd67e19542336a05deb2ad0175af799c52"
   }
 ]

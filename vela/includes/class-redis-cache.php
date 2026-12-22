@@ -12,14 +12,32 @@ final class Vela_Redis_Connection {
         $seconds=$s['timeout_ms']/1000; $this->timeout=$seconds; $this->deadline=microtime(true)+$seconds; $host=$s['host'];
         $address=$host[0]==='/'?'unix://'.$host:($s['tls']?'tls':'tcp').'://'.(strpos($host,':')!==false?'['.$host.']':$host).':'.$s['port'];
         $context=stream_context_create(['ssl'=>['verify_peer'=>true,'verify_peer_name'=>true,'peer_name'=>$host]]);
-        $this->socket=@stream_socket_client($address,$errno,$error,$seconds,STREAM_CLIENT_CONNECT,$context);
-        if (!is_resource($this->socket)) throw new RuntimeException('connect');
+        // PHP's suppressed warning is the only portable way to distinguish DNS,
+        // refused sockets and TLS failures here. Keep only a safe category: the
+        // raw warning can contain the configured endpoint and must not reach UI.
+        $warning='';
+        set_error_handler(function($severity,$message) use (&$warning) { $warning=(string)$message; return true; });
+        try { $this->socket=stream_socket_client($address,$errno,$error,$seconds,STREAM_CLIENT_CONNECT,$context); }
+        finally { restore_error_handler(); }
+        if (!is_resource($this->socket)) throw new RuntimeException(self::connect_failure_code((int)$errno,$warning));
         try {
             $password=Vela_Inquiry_Crypto::decrypt($s['password']);
             if ($s['password']!=='' && $password==='') throw new RuntimeException('credential');
             if ($password!=='' && $this->command($s['username']!==''?['AUTH',$s['username'],$password]:['AUTH',$password])!=='OK') throw new RuntimeException('auth');
             if ($s['database'] && $this->command(['SELECT',$s['database']])!=='OK') throw new RuntimeException('database');
         } catch (Throwable $error) { $this->close(); throw $error; }
+    }
+    private static function connect_failure_code($errno,$warning) {
+        if (in_array($errno,[111,10061],true)) return 'connect_refused';
+        if (in_array($errno,[110,10060],true)) return 'connect_timeout';
+        if (in_array($errno,[101,113,10051,10065],true)) return 'connect_unreachable';
+        if (preg_match('/(?:getaddrinfo|name or service not known|temporary failure in name resolution|no such host is known|nodename nor servname|no address associated with hostname|name resolution)/i',$warning)) return 'connect_dns';
+        if (preg_match('/(?:connection refused|actively refused)/i',$warning)) return 'connect_refused';
+        if (preg_match('/(?:connection timed out|operation timed out|timed out)/i',$warning)) return 'connect_timeout';
+        if (preg_match('/(?:network is unreachable|no route to host|host is unreachable)/i',$warning)) return 'connect_unreachable';
+        if (preg_match('/(?:certificate|crypto|tls|ssl|peer name|handshake)/i',$warning)) return 'connect_tls';
+        if (preg_match('/(?:permission denied|operation not permitted)/i',$warning)) return 'connect_permission';
+        return 'connect';
     }
     public function close() { if (is_resource($this->socket)) fclose($this->socket); $this->socket=null; }
     public function __destruct() { $this->close(); }
@@ -140,6 +158,12 @@ final class Vela_Redis_Cache {
             $hints=[
                 'socket'=>'当前 PHP 未提供 socket stream 支持',
                 'connect'=>'PHP 服务器无法建立 Redis TCP/TLS 连接；检查 Redis 主机、端口、DNS、防火墙及 TLS 模式',
+                'connect_refused'=>'Redis 目标端口主动拒绝了 PHP 服务器的连接；检查主机/端口及 Redis 的监听地址',
+                'connect_timeout'=>'连接 Redis 超时；检查主机/端口、防火墙规则及 Redis 服务是否可从 PHP 服务器访问',
+                'connect_unreachable'=>'PHP 服务器到 Redis 网络不可达；检查路由、防火墙及容器/主机网络隔离',
+                'connect_dns'=>'PHP 服务器无法解析 Redis 主机名；检查 DNS 与 PHP 服务器的网络配置',
+                'connect_tls'=>'Redis TLS 协商或证书验证失败；核对 TLS 开关、证书链与 Redis 证书主机名',
+                'connect_permission'=>'PHP 服务器无权建立 Redis 连接；检查主机出站策略与防火墙',
                 'credential'=>'已保存的 Redis 凭据无法在当前站点解密；请检查站点加密盐是否保持一致',
                 'auth'=>'Redis AUTH 被拒绝；检查 ACL 用户名/密码及该用户是否允许连接',
                 'database'=>'Redis 数据库选择被拒绝；检查数据库编号范围与用户 SELECT 权限',
