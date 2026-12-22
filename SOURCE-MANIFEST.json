@@ -41,7 +41,7 @@
   },
   {
     "path": "vela/assets/content-admin.css",
-    "sha256": "ead3c54524ae5a1ee53237ac1f0a8964b41b9d003a40d28213914d75466fc93a"
+    "sha256": "a02c84c2c977d65cce78360b16cfb9a3396849e5b52d387e1815989402ba60ce"
   },
   {
     "path": "vela/assets/content-admin.js",
@@ -61,7 +61,7 @@
   },
   {
     "path": "vela/assets/page-editor.css",
-    "sha256": "8da748ce3d2d300c321911aece346c36374f699de40b7330c07e7ef451aff4e0"
+    "sha256": "ce418e905579ada6890bcf95cfa8035fdee64d4f1e34670782091484b8a23fac"
   },
   {
     "path": "vela/assets/page-editor.js",
@@ -77,7 +77,7 @@
   },
   {
     "path": "vela/assets/seo-panel.css",
-    "sha256": "690a6adf6a1ee88ee6a0f0380490006e5eee905af5f34aedf9f43604469708b4"
+    "sha256": "58ed06c8e9e21faf0fcc4961773422a77f0979b71695f237fcd76eeb8fb4e9cd"
   },
   {
     "path": "vela/assets/seo-panel.js",
@@ -97,11 +97,11 @@
   },
   {
     "path": "vela/assets/site-releases.css",
-    "sha256": "a1ba2fef8a8429fa11bf31f6fefc7e43747b6048a4b3eea4f1f6824cc1b9cbf8"
+    "sha256": "34a28f60e8e86e78503923c89abe9303ebc179b96c633d3e84c05e7e5eb02104"
   },
   {
     "path": "vela/includes/class-admin-ui.php",
-    "sha256": "197ed493a59970c325dca9b706488f698bb4ac86c0d67caeaa381e71f6610053"
+    "sha256": "91e9d3f542af8215ea8a5e383b41cb2fccb249de9a28a8f50144d5c3b5412a68"
   },
   {
     "path": "vela/includes/class-backup-data.php",
@@ -185,7 +185,7 @@
   },
   {
     "path": "vela/includes/class-dashboard.php",
-    "sha256": "adf1b8cd0a2462136ecd7ebd19d4399a216da2a9eaf115acfb0e1043f19d04cc"
+    "sha256": "f1c45b089e7661ec903be7e302df3cda3accc362460b91662df1872f49cc40bf"
   },
   {
     "path": "vela/includes/class-development-migration.php",
@@ -261,7 +261,7 @@
   },
   {
     "path": "vela/includes/class-update-controller.php",
-    "sha256": "2df3e0ebb13abe78022d493719553da552f2d40d1a190fc4ca5562c31d3b6a94"
+    "sha256": "38d31d11bffd3d16f124d9c78c750f63c2e7d9c789d8aeb91478a86fdd642f26"
   },
   {
     "path": "vela/includes/comments/disabled.php",
@@ -469,6 +469,6 @@
   },
   {
     "path": "vela/vela.php",
-    "sha256": "90982a5c92e1f2f68808f3b83d73138e411bf3e5483796e4afaec102b46e33d2"
+    "sha256": "0622e0fa48fee2d0ef21e01fe7abfa0ccd69507c73853d2b38d996e2b614d22b"
   }
 ]

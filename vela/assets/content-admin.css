@@ -22,3 +22,17 @@
 .vela-content-form>.ss-form-actions>label{display:flex!important;align-items:center;gap:8px;margin:0!important;white-space:nowrap;font-size:12px;color:#5b6b82}
 .vela-content-form>.ss-form-actions>label>input{width:180px!important;margin:0!important}
 .vela-content-form>.ss-form-actions>span{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Vela UI system v2: content editing uses the same calm workspace surfaces. */
+.ss-admin .vela-content{color:var(--ss-ui-text);font-size:14px;line-height:1.65}
+.ss-admin .vela-content-sidebar{padding:20px;border:1px solid var(--ss-ui-border);border-radius:16px;background:#fff;box-shadow:0 2px 8px #142c4008}
+.ss-admin .vela-content-sidebar h2{font-size:16px;color:#17283c}
+.ss-admin .vela-content-sidebar nav a{min-height:42px;display:flex;align-items:center;border-radius:10px;padding:9px 12px;color:var(--ss-ui-muted)}
+.ss-admin .vela-content-sidebar nav a[aria-current=page]{background:#e4f3f3;color:#075c66;font-weight:600}
+.ss-admin .vela-content-sidebar nav a:focus-visible{outline:2px solid var(--ss-ui-primary);outline-offset:2px}
+.ss-admin .vela-field-definition{border-color:#dce4e9;border-radius:12px;background:#f7f9fa}
+.ss-admin .vela-entry-field{border-color:#e3eaee}
+.ss-admin .vela-entry-group>h3{background:#eaf4f4;color:#155e66;border-radius:8px}
+.ss-admin .vela-content-vars code{background:#e4f3f3;color:#075c66}
+.ss-admin .vela-media-item{border-color:#dce4e9;border-radius:10px;background:#f7f9fa}
+@media(max-width:600px){.ss-admin .vela-content-layout{gap:14px}.ss-admin .vela-content-sidebar{padding:16px}.ss-admin .vela-content-sidebar nav{grid-template-columns:repeat(auto-fit,minmax(138px,1fr))}}

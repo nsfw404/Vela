@@ -14,7 +14,6 @@ final class Vela_Update_Controller {
     public function __construct() {
         add_action('admin_menu', [$this, 'menu'], 6);
         add_action('admin_post_vela_update_control', [$this, 'save_settings']);
-        add_action('admin_post_vela_github_update_check', [$this, 'check_github_update']);
         add_action('admin_post_vela_categories_control', [$this, 'save_categories']);
         add_action('admin_post_vela_mail_provider_control', [$this, 'save_mail_provider']);
         add_action('admin_post_vela_feature_control', [$this, 'save_feature']);
@@ -50,7 +49,6 @@ final class Vela_Update_Controller {
 
     public function menu() {
         add_submenu_page('vela', '站点功能开关', '功能开关', Vela_Capabilities::MANAGE, 'vela-updates', [$this, 'render_page']);
-        add_submenu_page('vela', '检测更新', '检测更新', Vela_Capabilities::MANAGE, 'vela-check-updates', [$this, 'render_update_page']);
     }
 
     public function render_page() {
@@ -63,18 +61,6 @@ final class Vela_Update_Controller {
         echo '</nav>';
         if ($wordpress) $this->render_wordpress_controls(); else $this->render_plugin_controls();
         echo '</div>'; Vela_Admin_UI::close();
-    }
-
-    public function render_update_page() {
-        if (!Vela_Capabilities::can_manage()) wp_die('权限不足');
-        Vela_Admin_UI::head(); Vela_Admin_UI::open();
-        Vela_Admin_UI::page_header('检测更新', '手动检测 Vela 是否有可用更新');
-        echo '<div class="' . esc_attr(Vela_Admin_UI::WIDTH) . '"><section class="ss-card"><div class="ss-card-header"><h2>Vela 更新</h2><p>检测 Vela 是否有新版本；如有可用更新，可在 WordPress「插件」页面查看并安装。</p></div><div class="ss-card-body">';
-        if (isset($_GET['update_checked'])) echo '<p role="status">已完成 Vela 更新检测；如有新版本，请在「插件」页面查看并安装。</p>';
-        echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '"><input type="hidden" name="action" value="vela_github_update_check">';
-        wp_nonce_field('vela_github_update_check');
-        echo '<button type="submit" class="ss-button ss-button-primary">检测 Vela 更新</button></form><p class="ss-field-help">仅检测更新，不会自动安装或开启自动更新。</p></div></section></div>';
-        Vela_Admin_UI::close();
     }
 
     private function render_plugin_controls() {
@@ -170,17 +156,6 @@ final class Vela_Update_Controller {
         exit;
     }
 
-    public function check_github_update() {
-        if (!Vela_Capabilities::can_manage()) wp_die('权限不足');
-        check_admin_referer('vela_github_update_check');
-        delete_site_transient(self::RELEASE_TRANSIENT);
-        delete_site_transient('update_plugins');
-        delete_site_transient(self::RELEASE_FAILURE_TRANSIENT);
-        if (function_exists('wp_update_plugins')) wp_update_plugins();
-        wp_safe_redirect(add_query_arg(['page'=>'vela-check-updates', 'update_checked'=>'1'], admin_url('admin.php')));
-        exit;
-    }
-
     public function filter_plugins($transient) {
         if ($this->settings()['plugins'] && is_object($transient)) {
             $transient->response = [];
@@ -211,12 +186,26 @@ final class Vela_Update_Controller {
         if ($action !== 'plugin_information' || !is_object($args) || ($args->slug ?? '') !== 'vela') return $result;
         $release = $this->latest_release();
         if (!is_array($release)) return $result;
+        $published = '';
+        if (!empty($release['published_at'])) {
+            $timestamp = strtotime($release['published_at']);
+            if ($timestamp !== false) $published = date_i18n(get_option('date_format') ?: 'Y-m-d', $timestamp);
+        }
+        $changelog = trim($release['body']);
+        if ($changelog === '') $changelog = '此版本未附带详细更新说明。';
+        $description = '<p>Vela WordPress 插件的官方稳定版更新信息。通过 WordPress 插件页面查看版本并执行安装；更新前建议备份站点。</p>';
+        $description .= '<ul><li><strong>最新版本：</strong>' . esc_html($release['version']) . '</li>';
+        if ($published !== '') $description .= '<li><strong>发布日期：</strong>' . esc_html($published) . '</li>';
+        $description .= '<li><strong>最低要求：</strong>WordPress 6.0、PHP 8.0</li></ul>';
         return (object) [
             'name' => 'Vela', 'slug' => 'vela', 'version' => $release['version'],
             'author' => '<a href="https://github.com/nsfw404">林凌</a>',
             'homepage' => 'https://github.com/nsfw404/Vela', 'requires' => '6.0', 'requires_php' => '8.0',
             'last_updated' => $release['published_at'], 'download_link' => $release['package'],
-            'sections' => ['description'=>'Vela 官方 GitHub Release。', 'changelog'=>nl2br(esc_html($release['body']))],
+            'sections' => [
+                'description' => $description,
+                'changelog' => '<h3>Vela ' . esc_html($release['version']) . '</h3><p>' . ($published !== '' ? '发布日期：' . esc_html($published) : '官方稳定版更新说明') . '</p><div>' . nl2br(esc_html($changelog)) . '</div>',
+            ],
             'icons' => [],
         ];
     }

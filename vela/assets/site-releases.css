@@ -35,3 +35,12 @@
 /* Match the WordPress admin's native document transitions on standalone reports too. */
 @media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}
 @media(max-width:782px){.ss-admin .vela-release-shell{padding:0 12px}.ss-admin .vela-release-card{padding:16px}.ss-admin .vela-release-actions .button{max-width:100%;white-space:normal;height:auto;min-height:40px;padding-top:8px;padding-bottom:8px;text-align:center}}
+
+/* Shared system alignment for release history and backup/restore screens. */
+.ss-admin .vela-release-card{border-radius:16px;border-color:#dce4e9;box-shadow:0 2px 8px #142c4008}
+.ss-admin .vela-release-actions a[aria-current="page"]{border-color:#087e8b;color:#075c66;box-shadow:inset 0 -2px 0 #087e8b}
+.ss-admin .vela-release-table{border-color:#dce4e9;border-radius:12px;background:#fff}
+.ss-admin .vela-content-change{border-color:#dce4e9;border-radius:10px}
+.ss-admin .vela-content-change>summary{min-height:42px;padding:11px 14px}
+.ss-admin .vela-diff{border-color:#dce4e9;border-radius:10px;background:#f7f9fa}
+.ss-admin .vela-change-values pre{border-color:#dce4e9;border-radius:9px;background:#f7f9fa}

@@ -253,6 +253,33 @@ final class Vela_Admin_UI {
 
 
 
+/* Vela UI system v2 — shared tokens and interaction language. */
+.ss-admin{--ss-ui-primary:#087e8b;--ss-ui-primary-hover:#066874;--ss-ui-text:#233247;--ss-ui-muted:#5d6b7e;--ss-ui-border:#d7e0e8;--ss-ui-surface:#f4f7f8;--ss-ui-radius:10px;--ss-ui-card-radius:16px;background:#f5f7f8;color:var(--ss-ui-text);font-size:14px;line-height:1.65}
+.ss-admin :is(h1,h2,h3,h4){color:#17283c;letter-spacing:-.015em}
+.ss-admin .ss-page-header{background:linear-gradient(112deg,#10243a 0%,#173c50 62%,#126976 100%);border:1px solid #234c61;border-radius:18px;box-shadow:0 12px 28px #10243a18;overflow:hidden}
+.ss-ph-inner{padding:24px 32px}.ss-page-header .ss-ph-title{font-size:clamp(21px,2vw,27px);letter-spacing:-.025em}.ss-page-header .ss-ph-sub{color:#d1e1e7;font-size:14px}
+.ss-ph-right{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.ss-stat-pill{min-width:78px;padding:9px 14px;border-radius:12px;background:#ffffff12;border-color:#ffffff2e}.ss-stat-pill b{font-size:20px}.ss-stat-pill span{color:#d1e1e7}
+.ss-admin .ss-card{border-color:#dce4e9;border-radius:16px;box-shadow:0 2px 8px #142c4010;transition:border-color .16s,box-shadow .16s,transform .16s}
+.ss-admin a.ss-card{color:inherit}.ss-admin a.ss-card:hover{border-color:#66aeb5;box-shadow:0 10px 24px #173c5017;transform:translateY(-2px)}.ss-admin a.ss-card:focus-visible{outline:3px solid #38a6ad;outline-offset:3px}
+.ss-admin.ss-admin .ss-card-header{background:#f7f9fa;border-color:#e5ebef}.ss-admin.ss-admin .ss-card-header h2,.ss-admin.ss-admin .ss-card>h2:not([class]){color:#17283c}
+.ss-admin.ss-admin :where(input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]):not([type=submit]),select,textarea){border-color:#cbd7df;border-radius:10px;font-size:14px}
+.ss-admin.ss-admin :where(input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]):not([type=submit]),select:not([size])){min-height:42px;height:42px}
+.ss-admin.ss-admin :where(button,.ss-button,a.button,input[type=submit]):not(:where(.ss-tab,.ss-copy-ph,.vela-toggle-button)){min-height:42px;height:auto;border-radius:10px;font-size:14px;white-space:normal;text-align:center}
+.ss-admin.ss-admin :is(.ss-tabs,.ss-hub-nav){gap:6px;padding:7px;border-color:#dce4e9;border-radius:14px;background:#fff;box-shadow:0 2px 8px #142c4008}
+.ss-admin.ss-admin :is(.ss-tabs,.ss-hub-nav)>:is(a,button){min-height:42px;height:auto;border-radius:10px;padding:8px 15px;white-space:nowrap}
+.ss-admin.ss-admin :is(.ss-tabs,.ss-hub-nav)>:is([aria-current=page],[aria-pressed=true],[aria-selected=true],.bg-blue-600){background:#dff1f1;color:#075c66;box-shadow:inset 0 0 0 1px #9acbce}
+.ss-admin.ss-admin .ss-button-primary,.ss-admin.ss-admin .button-primary{background:#087e8b;border-color:#087e8b}.ss-admin.ss-admin .ss-button-primary:hover,.ss-admin.ss-admin .button-primary:hover{background:#066874;border-color:#066874}
+.ss-admin.ss-admin .ss-settings-nav button[aria-selected=true]{background:#e4f3f3;color:#075c66}.ss-admin .ss-notice{border-radius:12px}
+.ss-admin .ss-settings-layout.is-ready{gap:20px}.ss-admin.ss-admin .ss-settings-sidebar{border-color:#dce4e9;border-radius:16px;box-shadow:0 2px 8px #142c4008}
+.ss-admin.ss-admin table{font-size:14px}.ss-admin.ss-admin th{background:#f4f7f8;color:#526477}.ss-admin.ss-admin td{border-color:#e8edf0}
+.ss-admin .ss-dashboard-group{margin:26px 0 0}.ss-admin .ss-dashboard-group-head{display:flex;align-items:baseline;gap:12px;margin:0 0 12px;padding:0 2px}.ss-admin .ss-dashboard-group-head h2{margin:0;font-size:17px;line-height:1.4}.ss-admin .ss-dashboard-group-head p{margin:0;color:var(--ss-ui-muted);font-size:13px}
+.ss-admin .ss-dashboard-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.ss-admin .ss-dashboard-card-primary{grid-column:1/-1;min-height:132px}
+.ss-admin .ss-dashboard-steps{padding:20px 22px}.ss-admin .ss-dashboard-steps h2{margin:0 0 14px}.ss-admin .ss-dashboard-steps ol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 20px;margin:0;padding:0;list-style:none}.ss-admin .ss-dashboard-steps li{display:flex;align-items:flex-start;gap:10px;color:#526477}
+.ss-admin .ss-dashboard-steps .ss-step-number{display:grid;place-items:center;flex:0 0 26px;width:26px;height:26px;border-radius:50%;background:#dff1f1;color:#075c66;font-size:12px;font-weight:700}
+.ss-admin .ss-page-header .ss-stat-pill{flex:0 0 auto}
+.ss-admin :is(.ss-card,details,.ss-notice,.ss-warn-banner){scroll-margin-top:24px}
+@media(max-width:782px){.ss-admin{margin:14px 10px 88px 0}.ss-ph-inner{padding:18px 16px;align-items:flex-start}.ss-ph-heading{align-items:flex-start}.ss-ph-right{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:8px}.ss-stat-pill{min-width:0;text-align:left;padding:8px 10px}.ss-stat-pill b{font-size:18px}.ss-stat-pill span{font-size:11px}.ss-admin .ss-dashboard-grid,.ss-admin .ss-dashboard-steps ol{grid-template-columns:minmax(0,1fr)}.ss-admin .ss-dashboard-card-primary{grid-column:auto}.ss-admin .ss-dashboard-group-head{display:block}.ss-admin .ss-dashboard-group-head p{margin-top:3px}.ss-admin.ss-admin .ss-card-header,.ss-admin.ss-admin .ss-card-body{padding:16px}.ss-admin.ss-admin :is(.ss-tabs,.ss-hub-nav)>:is(a,button){min-height:44px}}
+@media(prefers-reduced-motion:reduce){.ss-admin .ss-card,.ss-admin a.ss-card{transition:none}}
         </style>
         <?php
     }
@@ -307,6 +334,5 @@ final class Vela_Admin_UI {
         return '<div class="ss-stat-pill"><b>' . esc_html($value) . '</b><span>' . esc_html($label) . '</span></div>';
     }
 }
-
 
 

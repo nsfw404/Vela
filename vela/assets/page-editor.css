@@ -34,3 +34,10 @@
 #vela-safe-html-editor #vela-page-history-panel { margin-top: 16px; }
 #vela-safe-html-editor .vela-page-export { margin-top: 12px; }
 #vela-safe-html-editor #vela-code-confirmation { border: 1px solid #b45309; }
+
+/* Editor chrome follows Vela admin tokens; WordPress/CodeMirror editing behavior is unchanged. */
+.ss-admin #vela-safe-html-editor .vela-code-controls{border:1px solid var(--ss-ui-border);border-radius:14px;background:#f7f9fa}
+.ss-admin #vela-safe-html-editor .CodeMirror{border-color:#cbd7df;border-radius:10px}
+.ss-admin #vela-safe-html-editor .vela-editor-tools{gap:10px}
+.ss-admin #vela-safe-html-editor .vela-recovery{padding:12px 14px;border:1px solid #dce4e9;border-radius:10px;background:#f7f9fa}
+.ss-admin #vela-safe-html-editor .vela-recovery summary{color:#33485d}

@@ -73,3 +73,14 @@
     #vela-seo-toggle { padding: 0 5px; font-size: 12px; }
     #wpadminbar #vela-seo-toggle { height: 46px; }
 }
+
+/* Align with Vela's admin system without replacing Gutenberg's native controls. */
+#vela-seo-toggle{min-height:36px;height:36px;padding-inline:11px;border-color:#cbd7df;border-radius:9px;color:#233247;font-weight:600}
+#vela-seo-toggle:hover,#vela-seo-toggle[aria-expanded=true]{background:#087e8b;border-color:#087e8b;color:#fff}
+#vela-seo-toggle:focus-visible,.vela-seo-panel-head button:focus-visible{outline:2px solid #087e8b;outline-offset:2px}
+#vela_seo[popover]:popover-open{width:min(480px,100vw);border-inline-start-color:#d7e0e8;box-shadow:-12px 8px 32px #10243a20;color:#233247}
+#vela_seo[popover] .vela-seo-panel-head{padding:13px 18px;border-color:#e2e9ed;background:#f8fafb;color:#17283c;font-size:15px}
+#vela_seo[popover] .ss-embedded{padding:18px 20px;background:#f5f7f8}
+#vela_seo[popover] .ss-embedded .ss-card{border-color:#dce4e9;border-radius:14px;box-shadow:0 2px 8px #142c4008}
+#vela_seo[popover] :is(input:not([type=checkbox]):not([type=radio]),select,textarea){border-color:#cbd7df;border-radius:9px}
+@media(max-width:782px){#vela-seo-toggle{min-height:44px;height:46px}#vela_seo[popover]:popover-open{width:100vw}#vela_seo[popover] .ss-embedded{padding:14px}}
