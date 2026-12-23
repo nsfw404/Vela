@@ -77,13 +77,19 @@ final class Vela_Dashboard {
                     <a href="<?php echo esc_url($theme_url); ?>" class="ss-button">一键安装并启用</a>
                 </div>
             <?php endif; ?>
-            <?php
-            $this->render_build_group($can_admin, $theme_ok, $theme_url);
-            $this->render_inquiry_group($pending);
-            $this->render_system_group($can_manage);
-            $this->render_seo_group($can_admin);
-            $this->render_quick_start();
-            ?>
+            <div class="ss-dashboard-layout">
+                <div class="ss-dashboard-column ss-dashboard-column-build">
+                    <?php $this->render_build_group($can_admin, $theme_ok, $theme_url); ?>
+                </div>
+                <div class="ss-dashboard-column ss-dashboard-column-operations">
+                    <?php
+                    $this->render_inquiry_group($pending);
+                    $this->render_seo_group($can_admin);
+                    $this->render_system_group($can_manage);
+                    ?>
+                </div>
+            </div>
+            <?php $this->render_quick_start(); ?>
         </div>
         <?php
         Vela_Admin_UI::close();

@@ -1,5 +1,12 @@
 # 更新日志
 
+## 1.0.15 — 2026-12-23
+
+- 修正 WordPress 更新缓存残留旧 Vela `response` 导致成功安装后刷新仍重复提示的问题；清除自身旧响应后按当前安装版本重算。
+- 手机端固定保存栏适配安全区与窄屏宽度，后台短页使用连续画布底色；仪表盘采用桌面双栏、手机单栏。
+- 保留 WordPress updater、权限、nonce、模板保存和插件业务行为；updater synthetic regression 及真实 WordPress 集成覆盖 stale response 刷新情况。
+- 历史回归 57/57、真实 PHP lint 185 文件、真实 WP/MySQL integration、隔离 ZIP 安装（smoke 13 / antispam 13 / hardening 36）通过；ZIP 118 文件 / 91 PHP，SHA256 `B24401B7002FF9D312346312366B5304CCE55F22EB9D45D81CB9B8344C8AD30D`。
+
 ## 1.0.14 — 2026-12-22
 
 - 移除 Vela 后台独立「检测更新」菜单、手动检测操作与仪表盘卡片；更新检测、详情和安装统一在 WordPress 插件页完成。

@@ -157,27 +157,37 @@ final class Vela_Update_Controller {
     }
 
     public function filter_plugins($transient) {
-        if ($this->settings()['plugins'] && is_object($transient)) {
+        if (!is_object($transient)) return $transient;
+
+        // WordPress may retain the previous Vela update response after the
+        // upgrader succeeds. Remove our own entry before recalculating so the
+        // next plugin-page refresh cannot offer the just-installed release again.
+        if (isset($transient->response) && is_array($transient->response)) {
+            unset($transient->response[self::PLUGIN_FILE]);
+        } elseif (isset($transient->response) && is_object($transient->response)) {
+            unset($transient->response->{self::PLUGIN_FILE});
+        }
+
+        if ($this->settings()['plugins']) {
             $transient->response = [];
             return $transient;
         }
-        if (is_object($transient)) {
-            $release = $this->latest_release();
-            if (is_array($release) && version_compare($release['version'], VELA_VERSION, '>')) {
-                $item = (object) [
-                    'id' => 'https://github.com/nsfw404/Vela',
-                    'slug' => 'vela',
-                    'plugin' => self::PLUGIN_FILE,
-                    'new_version' => $release['version'],
-                    'url' => $release['html_url'],
-                    'package' => $release['package'],
-                    'tested' => get_bloginfo('version'),
-                    'requires' => '6.0',
-                    'requires_php' => '8.0',
-                    'icons' => [],
-                ];
-                $transient->response[self::PLUGIN_FILE] = $item;
-            }
+
+        $release = $this->latest_release();
+        if (is_array($release) && version_compare($release['version'], VELA_VERSION, '>')) {
+            $item = (object) [
+                'id' => 'https://github.com/nsfw404/Vela',
+                'slug' => 'vela',
+                'plugin' => self::PLUGIN_FILE,
+                'new_version' => $release['version'],
+                'url' => $release['html_url'],
+                'package' => $release['package'],
+                'tested' => get_bloginfo('version'),
+                'requires' => '6.0',
+                'requires_php' => '8.0',
+                'icons' => [],
+            ];
+            $transient->response[self::PLUGIN_FILE] = $item;
         }
         return $transient;
     }
