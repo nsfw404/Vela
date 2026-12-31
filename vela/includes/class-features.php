@@ -59,18 +59,24 @@ final class Vela_Features {
     public static function detected_plugins($known) {
         $active = (array) get_option('active_plugins', []);
         if (function_exists('get_site_option')) $active = array_merge($active, array_keys((array) get_site_option('active_sitewide_plugins', [])));
-        if (function_exists('wp_get_mu_plugins')) $active = array_merge($active, wp_get_mu_plugins());
         $found = [];
         foreach ($active as $file) {
             if (!is_string($file)) continue;
-            foreach ($known as $path=>$label) if ($file === $path || basename($file) === basename($path)) $found[$label] = $label;
+            foreach ($known as $path=>$label) if ($file === $path) $found[$label] = $label;
+        }
+        // MU plugins are returned as absolute paths and generally have no plugin
+        // directory slug. Restrict basename matching to those explicit entries.
+        if (function_exists('wp_get_mu_plugins')) foreach ((array) wp_get_mu_plugins() as $file) {
+            if (!is_string($file)) continue;
+            foreach ($known as $path=>$label) if (basename($file) === basename($path)) $found[$label] = $label;
         }
         return array_values($found);
     }
 
     public static function redirect_providers() {
         $providers = self::detected_plugins(['redirection/redirection.php'=>'Redirection', 'safe-redirect-manager/safe-redirect-manager.php'=>'Safe Redirect Manager']);
-        if (defined('RANK_MATH_VERSION') && in_array('redirections', (array) get_option('rank_math_modules', []), true)) $providers[] = 'Rank Math 重定向';
+        $modules = get_option('rank_math_modules', []);
+        if (defined('RANK_MATH_VERSION') && is_array($modules) && in_array('redirections', $modules, true)) $providers[] = 'Rank Math 重定向';
         return $providers;
     }
 

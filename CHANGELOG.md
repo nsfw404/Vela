@@ -1,5 +1,12 @@
 # 更新日志
 
+## 1.0.16 — 2026-12-31
+
+- 缓存和重定向的自动接管不再仅凭普通插件的主文件名判定；保留已知 MU 文件的识别。
+- Rank Math 重定向仅在模块启用列表有效时触发让位；SEO 状态列出检测到的多个已知提供方。
+- 57/57 历史回归、PHP lint 185 文件通过；真实 WordPress 7.2 / PHP 8.3.37 / MySQL 8.4.13 中测试 Yoast、Rank Math、两种邮件插件、两种独立重定向插件与 WP Super Cache 的固定版本启停。
+- 安装包 118 文件 / 91 PHP，SHA256 `FADCA3CF83D2FDC1A35117EC2D274B5EFEE5F430DF3053DF4925035C50B431CB`；隔离安装 smoke 13 / antispam 13 / hardening 36 通过。
+
 ## 1.0.15 — 2026-12-23
 
 - 修正 WordPress 更新缓存残留旧 Vela `response` 导致成功安装后刷新仍重复提示的问题；清除自身旧响应后按当前安装版本重算。

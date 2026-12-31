@@ -91,12 +91,13 @@ final class Vela_SEO_Metadata {
 
     /** Known providers own their complete metadata output; filter covers others. */
     public static function external_provider() {
-        $provider = '';
+        $providers = [];
         foreach (['WPSEO_VERSION'=>'Yoast SEO', 'RANK_MATH_VERSION'=>'Rank Math',
             'AIOSEO_VERSION'=>'All in One SEO', 'SEOPRESS_VERSION'=>'SEOPress',
             'THE_SEO_FRAMEWORK_VERSION'=>'The SEO Framework'] as $constant => $label) {
-            if (defined($constant)) { $provider = $label; break; }
+            if (defined($constant)) $providers[] = $label;
         }
+        $provider = implode('、', $providers);
         return apply_filters('vela_seo_metadata_external_provider', $provider);
     }
 
