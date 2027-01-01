@@ -52,7 +52,7 @@ trait Vela_Inquiry_Admin_Inquiry_View {
         $rows = $wpdb->get_results($wpdb->prepare($sql, $query_args), ARRAY_A);
         $can_manage = Vela_Capabilities::can_manage();
         $filters = [
-            'all' => '全部', 'pending' => '待分析', 'analyzed' => '已分析', 'assigned' => '已分配',
+            'all' => '全部', 'pending' => '待分析', 'analyzing' => '分析中', 'analyzed' => '已分析', 'assigned' => '已分配',
             'spam' => '垃圾', 'review' => '待复核', 'failed' => '失败', 'assignment_failed' => '分配失败', 'pending_assign' => '待分配',
         ];
         ?>
