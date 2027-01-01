@@ -156,11 +156,13 @@ final class Vela_Page_Cache {
         return is_string($value) ? $value : 'initial';
     }
 
-    public static function request_reason() {
-        $settings = self::settings();
+    private static function owner_reason(array $settings) {
         if (empty($settings['enabled'])) return 'disabled';
         if (class_exists('Vela_Features') && !Vela_Features::on('page_cache')) return 'external-provider';
-        if (get_stylesheet() !== 'vela-shell') return 'theme';
+        return get_stylesheet() !== 'vela-shell' ? 'theme' : '';
+    }
+
+    private static function visitor_reason() {
         if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') return 'method';
         if ($_POST) return 'request-body';
         if (!empty($_SERVER['QUERY_STRING']) || $_GET) return 'query';
@@ -171,14 +173,29 @@ final class Vela_Page_Cache {
         if (is_admin() || wp_doing_ajax() || wp_doing_cron() || (defined('REST_REQUEST') && REST_REQUEST)) return 'special-request';
         if (is_feed() || is_robots() || is_trackback() || is_404() || is_search() || is_embed() || is_paged()) return 'route';
         if (get_query_var('page') > 1) return 'pagination';
-        if (!is_singular() && !is_front_page() && !is_home()) return 'route';
+        return '';
+    }
+
+    private static function route_reason() {
+        return !is_singular() && !is_front_page() && !is_home() ? 'route' : '';
+    }
+
+    private static function content_reason() {
         $id = is_singular() ? get_queried_object_id() : 0;
         $post = $id ? get_post($id) : null;
         if ($id && (!$post || $post->post_status !== 'publish' || $post->post_password !== '' || $post->post_type === 'attachment')) return 'protected';
+        return '';
+    }
+
+    private static function origin_reason($id) {
         $home = wp_parse_url(home_url('/'));
         $host = strtolower($_SERVER['HTTP_HOST'] ?? '');
         $expected = strtolower($home['host'] ?? '') . (isset($home['port']) ? ':' . $home['port'] : '');
         if ($host !== $expected || (is_ssl() ? 'https' : 'http') !== ($home['scheme'] ?? '')) return 'origin';
+        return '';
+    }
+
+    private static function path_reason(array $settings, $id) {
         $uri = $_SERVER['REQUEST_URI'] ?? '';
         $canonical = $id ? get_permalink($id) : (is_home() && !is_front_page() ? get_permalink((int) get_option('page_for_posts')) : home_url('/'));
         $path = wp_parse_url($canonical, PHP_URL_PATH);
@@ -190,6 +207,14 @@ final class Vela_Page_Cache {
         if (apply_filters('vela_page_cache_bypass', false, $id, $path)) return 'extension';
         if (class_exists('Vela_Cache_Dependencies') && ($reason = Vela_Cache_Dependencies::request_bypass()) !== '') return $reason;
         return '';
+    }
+
+    public static function request_reason() {
+        $settings = self::settings();
+        $reason = self::owner_reason($settings) ?: self::visitor_reason() ?: self::route_reason() ?: self::content_reason();
+        if ($reason !== '') return $reason;
+        $id = is_singular() ? get_queried_object_id() : 0;
+        return self::origin_reason($id) ?: self::path_reason($settings, $id);
     }
 
     public function start() {
@@ -388,13 +413,7 @@ final class Vela_Page_Cache {
             if ($i < 2) $bodies[] = $body;
             $assets = class_exists('Vela_Static_Assets') ? Vela_Static_Assets::inspect($body) : [];
             $asset_urls = array_merge($asset_urls, $assets['urls'] ?? []);
-            $edge_headers = [];
-            foreach (['cf-cache-status','x-cache','x-proxy-cache','cdn-cache-status','age','via','cache-control','cdn-cache-control','surrogate-control'] as $header_name) {
-                $header_value = wp_remote_retrieve_header($response, $header_name);
-                if (is_scalar($header_value) && (string) $header_value !== '') {
-                    $edge_headers[$header_name] = substr(preg_replace('/[\x00-\x1f\x7f]+/', ' ', (string) $header_value), 0, 200);
-                }
-            }
+            $edge_headers = self::external_cache_headers($response);
             $samples[] = ['status'=>wp_remote_retrieve_response_code($response), 'cache'=>(string) wp_remote_retrieve_header($response, 'x-vela-cache'),
                 'origin_hash'=>(string) wp_remote_retrieve_header($response, 'x-vela-cache-html-sha256'),
                 'generation'=>(string) wp_remote_retrieve_header($response, 'x-vela-cache-generation'), 'age'=>(string) wp_remote_retrieve_header($response, 'x-vela-cache-age'),
@@ -430,6 +449,26 @@ final class Vela_Page_Cache {
             'samples'=>$samples, 'diff'=>$diff, 'asset_checks'=>$asset_checks]);
         set_transient($key, array_slice($history, 0, 5), DAY_IN_SECONDS);
         $this->finish(['cache_probed'=>1], 'diagnostics');
+    }
+
+    /** Show a bounded set of common proxy/cache headers as raw hints, not proof of a HIT. */
+    public static function external_cache_headers($response) {
+        $names=['cf-cache-status','x-cache','x-cache-status','x-proxy-cache','x-fastcgi-cache','x-litespeed-cache',
+            'x-wp-super-cache','x-cdn-cache-status','cdn-cache-status','age','via','cache-control','cdn-cache-control','surrogate-control'];
+        $headers=[];
+        foreach ($names as $name) {
+            $header=wp_remote_retrieve_header($response,$name);
+            $values=is_array($header) ? array_slice($header,0,4) : [$header];
+            $parts=[];
+            foreach ($values as $value) {
+                if (!is_scalar($value)) continue;
+                $value=trim(preg_replace('/[\x00-\x1f\x7f]+/',' ',(string)$value));
+                if ($value==='') continue;
+                $parts[]=substr($value,0,200);
+            }
+            if ($parts) $headers[$name]=implode(', ',$parts);
+        }
+        return $headers;
     }
 
     /** Missing headers stay unavailable; never convert them to a zero millisecond sample. */
@@ -507,8 +546,7 @@ final class Vela_Page_Cache {
         echo '<p><label for="vela-cache-paths">不缓存的路径前缀（每行一个）</label><br><textarea id="vela-cache-paths" name="cache[bypass_paths]" rows="4" style="width:100%;box-sizing:border-box" placeholder="/contact/">' . esc_textarea($settings['bypass_paths']) . '</textarea></p><p>登录用户、任意 Cookie / 查询参数、预览、密码内容、分页、非 GET、动态令牌和非 GET 表单自动绕过。会员、购物车、货币或个性化页面请加入排除路径；扩展可以声明绕过。</p><div class="ss-form-actions"><button class="ss-button ss-button-primary" type="submit">保存缓存设置</button></div></form></div></div>';
     }
 
-    private function render_diagnostics() {
-        echo '<div class="ss-card"><div class="ss-card-header"><h2>缓存诊断</h2><p>连续请求两次公开网址，不携带后台登录 Cookie。查看 MISS → HIT；含动态表单等页面会显示 BYPASS 及原因。耗时包含主机回环网络，不能等同 PageSpeed 分数或浏览器 TTFB。</p></div><div class="ss-card-body">';
+    private function render_diagnostic_actions() {
         foreach (['vela_cache_purge'=>'使全部 Vela 缓存失效', 'vela_cache_probe'=>'检查两次匿名访问', 'vela_cache_baseline'=>'采集 5 次性能基线'] as $action=>$label) {
             echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '" style="margin-bottom:16px"><input type="hidden" name="action" value="' . esc_attr($action) . '">'; wp_nonce_field($action);
             if ($action !== 'vela_cache_purge') {
@@ -517,65 +555,95 @@ final class Vela_Page_Cache {
             }
             echo '<button type="submit" class="ss-button">' . esc_html($label) . '</button></form>';
         }
-        echo '<p class="ss-field-help">基线连续访问同一网址 5 次，按实际 HIT / MISS 分组统计中位数，不主动清理缓存。需要观察首次生成时，可先手动使缓存失效。请求前段包含 WordPress 启动、插件与主查询；PHP 请求耗时不含回环网络。跨版本比较应使用相同网址、配置和缓存状态。</p>';
-        $history = get_transient('vela_cache_probe_' . get_current_user_id());
-        if (!is_array($history)) $history = [];
+    }
+
+    private function render_sample_table(array $samples) {
+        echo '<div style="overflow-x:auto"><table class="widefat striped"><thead><tr><th>请求</th><th>HTTP</th><th>Vela 缓存</th><th>外部缓存头</th><th>耗时 ms</th><th>HTML 字节</th><th>noindex</th></tr></thead><tbody>';
+        foreach ($samples as $i=>$sample) {
+            if (!empty($sample['storage'])) $sample['cache'] .= ' · ' . $sample['storage'];
+            $edge_summary=[];
+            foreach (($sample['edge_headers'] ?? []) as $name=>$value) $edge_summary[]=$name . ': ' . $value;
+            echo '<tr><td>' . ($i+1) . '</td><td>' . esc_html($sample['status'] ?? '—') . '</td><td>' . esc_html($sample['error'] ?? ($sample['cache'] ?: '无 Vela 头（可能由主机 / CDN 接管）')) . '</td><td style="overflow-wrap:anywhere">' . esc_html($edge_summary ? implode(' · ',$edge_summary) : '未返回常见外部缓存头') . '</td><td>' . esc_html($sample['ms'] ?? '—') . '</td><td>' . esc_html($sample['bytes'] ?? '—') . '</td><td>' . (!empty($sample['noindex']) ? '是' : '—') . '</td></tr>';
+        }
+        echo '</tbody></table></div>';
+    }
+
+    private static function render_baseline_summary(array $report) {
+        $environment=$report['environment'] ?? [];
+        echo '<p>性能基线 · Vela ' . esc_html($environment['vela'] ?? '—') . ' · PHP ' . esc_html($environment['php'] ?? '—') . ' · WordPress ' . esc_html($environment['wordpress'] ?? '—') . ' · TTL ' . (int)($environment['ttl'] ?? 0) . ' 秒 · ' . (!empty($environment['dependencies']) ? '按代码依赖' : '保守全量') . '。</p>';
+        echo '<div style="overflow-x:auto"><table class="widefat striped"><thead><tr><th>状态 / 次数</th><th>回环 ms</th><th>请求前段 ms</th><th>缓存阶段 ms</th><th>PHP 请求 ms</th><th>缓存阶段查询</th></tr></thead><tbody>';
+        $summaries=self::sample_summary($report['samples']);
+        if (!$summaries) echo '<tr><td colspan="6">本次没有可统计的有效样本，请检查 HTTP 状态与回环访问。</td></tr>';
+        foreach ($summaries as $state=>$summary) {
+            echo '<tr><td>' . esc_html($state) . ' / ' . (int)$summary['count'] . '</td>';
+            foreach (['ms','before_ms','work_ms','request_ms','work_queries'] as $metric) {
+                $stat=$summary['metrics'][$metric] ?? null;
+                echo '<td>' . ($stat ? esc_html(number_format($stat['median'],2)) . '<br><small>' . esc_html(number_format($stat['min'],2) . '–' . number_format($stat['max'],2)) . ' · n=' . (int)$stat['n'] . '</small>' : '—') . '</td>';
+            }
+            echo '</tr>';
+        }
+        echo '</tbody></table></div><p class="ss-field-help">上表为中位数，下方为最小–最大及有效样本数；失败请求不参与统计。空白响应头表示未采集，不能按零计。该基线不等于浏览器 TTFB 或 PageSpeed。</p><details><summary>查看每次请求的性能与依赖</summary>';
+    }
+
+    private static function render_sample_detail(array $sample, $index) {
+        $number=$index+1;
+        $query_label=self::query_bypass_label($sample['cache'] ?? '');
+        if ($query_label!=='') echo '<p>请求 ' . $number . '：查询保护 · ' . esc_html($query_label) . '。</p>';
+        if (isset($sample['before_ms']) && $sample['before_ms']!=='') echo '<p>请求 ' . $number . '：缓存前 ' . esc_html($sample['before_ms']) . ' ms / ' . esc_html($sample['before_queries']) . ' 次查询；PHP 请求 ' . esc_html($sample['request_ms']) . ' ms。</p>';
+        if (isset($sample['work_ms']) && $sample['work_ms']!=='') echo '<p>请求 ' . $number . '：Vela 缓存阶段 ' . esc_html($sample['work_ms']) . ' ms；PHP 峰值内存 ' . esc_html(number_format(($sample['peak_bytes'] ?? 0)/1048576,2)) . ' MiB。</p>';
+        if (isset($sample['work_queries']) && $sample['work_queries']!=='') echo '<p>请求 ' . $number . '：缓存阶段数据库查询 ' . esc_html($sample['work_queries']) . ' 次（包含依赖复核，不含此前 WordPress 启动）。</p>';
+        if (!empty($sample['dependency_mode'])) echo '<p style="overflow-wrap:anywhere">请求 ' . $number . '：失效模式 ' . esc_html($sample['dependency_mode']==='code' ? '按代码依赖' : '保守全量') . '；读取资源：' . esc_html($sample['dependencies'] ?: '未记录') . '。</p>';
+        self::render_content_detail($sample,$number);
+        self::render_asset_detail($sample,$number);
+    }
+
+    private static function render_content_detail(array $sample, $number) {
+        if (empty($sample['content_mode'])) return;
+        echo '<p style="overflow-wrap:anywhere">请求 ' . $number . '：内容关联 ' . esc_html($sample['content_mode']==='declared' ? '已声明，按实际内容范围失效' : '保守全量') . '；范围：' . esc_html($sample['content_scopes'] ?? '—') . '；内容 ID：' . esc_html(($sample['content_posts'] ?? '') ?: '无') . '；查询类型：' . esc_html(($sample['content_queries'] ?? '') ?: '无') . '。</p>';
+        if (!empty($sample['content_fallback'])) echo '<p>保守原因：' . esc_html(self::content_reasons($sample['content_fallback'])) . '。</p>';
+    }
+
+    private static function render_asset_detail(array $sample, $number) {
+        if (empty($sample['assets'])) return;
+        $assets=$sample['assets'];
+        echo '<p>请求 ' . $number . '：Vela 静态文件 ' . (int)$assets['static'] . ' 项；保留内联 ' . (int)$assets['inline'] . ' 项 / ' . (int)$assets['inline_bytes'] . ' 字节' . (!empty($assets['reasons']) ? '（' . esc_html(implode('、',$assets['reasons'])) . '）' : '') . '。</p>';
+    }
+
+    private static function render_sample_details(array $samples) {
+        foreach ($samples as $index=>$sample) if (is_array($sample)) self::render_sample_detail($sample,$index);
+    }
+
+    private static function render_asset_checks(array $checks) {
+        if (!$checks) return;
+        echo '<details><summary>静态文件访问检查（最多 4 项）</summary>';
+        foreach ($checks as $asset) echo '<p style="overflow-wrap:anywhere">' . esc_html($asset['name']) . ' · HTTP ' . (int)$asset['status'] . ' · ' . esc_html($asset['type']) . ' · ' . ($asset['matches'] ? '与发布代码字节一致' : '未确认字节一致，请检查主机 / CDN') . (empty($asset['usable']) ? '；状态 / MIME / 字节未全部通过，请检查资源分发设置' : '；状态与 MIME 通过') . '</p>';
+        echo '</details>';
+    }
+
+    private static function render_diagnostic_report(array $report) {
+        echo '<h3>' . esc_html($report['time']) . '</h3><p style="overflow-wrap:anywhere">' . esc_html($report['url']) . '</p>';
+        self::render_sample_table($report['samples']);
+        $baseline=($report['kind'] ?? '')==='baseline';
+        if ($baseline) self::render_baseline_summary($report);
+        self::render_sample_details($report['samples']);
+        if ($baseline) echo '</details>';
+        self::render_asset_checks($report['asset_checks'] ?? []);
+        $a=$report['samples'][0] ?? []; $b=$report['samples'][1] ?? [];
+        if (isset($a['hash'],$b['hash'])) echo '<p>两次 HTML：' . ($a['hash']===$b['hash'] ? '一致' : '不同') . '；缓存代次：' . esc_html($a['generation']) . ' / ' . esc_html($b['generation']) . '。</p>';
+        if (!empty($a['origin_hash']) && !empty($b['origin_hash'])) echo '<p>Vela 原始缓存 HTML：' . ($a['origin_hash']===$b['origin_hash'] ? '一致' : '不同') . '。网络返回的 HTML 还可能经过其他输出层或 CDN 改写。</p>';
+        if (!empty($report['diff'])) echo '<details><summary>查看首次网络响应差异（字节 ' . (int)$report['diff']['offset'] . '）</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere">' . esc_html($report['diff']['a'] . "\n→\n" . $report['diff']['b']) . '</pre></details>';
+    }
+
+    private function render_diagnostics() {
+        echo '<div class="ss-card"><div class="ss-card-header"><h2>缓存诊断</h2><p>连续请求两次公开网址，不携带后台登录 Cookie。查看 MISS → HIT；含动态表单等页面会显示 BYPASS 及原因。耗时包含主机回环网络，不能等同 PageSpeed 分数或浏览器 TTFB。</p></div><div class="ss-card-body">';
+        $this->render_diagnostic_actions();
+        echo '<p class="ss-field-help">基线连续访问同一网址 5 次，按 Vela 实际 HIT / MISS / BYPASS 分组统计中位数，不主动清理缓存。需要观察首次生成时，可先手动使 Vela 缓存失效。请求前段包含 WordPress 启动、插件与主查询；PHP 请求耗时不含回环网络。跨版本比较应使用相同网址、配置和缓存状态。</p>';
+        echo '<p class="ss-field-help">外部缓存栏只显示有限名单中的常见 HTTP 头（含 LiteSpeed、WP Super Cache、FastCGI、CDN / 代理提示），按原始值展示，不据此单独判定 HIT / MISS。没有返回已知头不代表不存在外层缓存；CDN 可改名、移除或不暴露状态头。Vela 的清理按钮只使 Vela 缓存失效，外部清理需由对应提供方处理。</p>';
+        $history=get_transient('vela_cache_probe_' . get_current_user_id());
+        if (!is_array($history)) $history=[];
         echo '<h3>最近检查</h3><p>保留当前管理员最近 5 份报告，24 小时后过期。</p>';
         if (!$history) echo '<p class="ss-field-help">还没有检查报告。选择公开内容后点击“检查两次匿名访问”。</p>';
-        foreach ($history as $report) {
-            if (!is_array($report) || !isset($report['samples'], $report['url'], $report['time'])) continue;
-            echo '<h3>' . esc_html($report['time']) . '</h3><p style="overflow-wrap:anywhere">' . esc_html($report['url']) . '</p><div style="overflow-x:auto"><table class="widefat striped"><thead><tr><th>请求</th><th>HTTP</th><th>Vela 缓存</th><th>外部缓存头</th><th>耗时 ms</th><th>HTML 字节</th><th>noindex</th></tr></thead><tbody>';
-            foreach ($report['samples'] as $i=>$sample) {
-                if (!empty($sample['storage'])) $sample['cache'] .= ' · ' . $sample['storage'];
-                $edge_summary = [];
-                foreach (($sample['edge_headers'] ?? []) as $name=>$value) $edge_summary[] = $name . ': ' . $value;
-                echo '<tr><td>' . ($i+1) . '</td><td>' . esc_html($sample['status'] ?? '—') . '</td><td>' . esc_html($sample['error'] ?? ($sample['cache'] ?: '无 Vela 头（可能由主机 / CDN 接管）')) . '</td><td style="overflow-wrap:anywhere">' . esc_html($edge_summary ? implode(' · ', $edge_summary) : '未返回常见外部缓存头') . '</td><td>' . esc_html($sample['ms'] ?? '—') . '</td><td>' . esc_html($sample['bytes'] ?? '—') . '</td><td>' . (!empty($sample['noindex']) ? '是' : '—') . '</td></tr>';
-            }
-            echo '</tbody></table></div>';
-            if (($report['kind'] ?? '') === 'baseline') {
-                $environment = $report['environment'] ?? [];
-                echo '<p>性能基线 · Vela ' . esc_html($environment['vela'] ?? '—') . ' · PHP ' . esc_html($environment['php'] ?? '—') . ' · WordPress ' . esc_html($environment['wordpress'] ?? '—') . ' · TTL ' . (int)($environment['ttl'] ?? 0) . ' 秒 · ' . (!empty($environment['dependencies']) ? '按代码依赖' : '保守全量') . '。</p>';
-                echo '<div style="overflow-x:auto"><table class="widefat striped"><thead><tr><th>状态 / 次数</th><th>回环 ms</th><th>请求前段 ms</th><th>缓存阶段 ms</th><th>PHP 请求 ms</th><th>缓存阶段查询</th></tr></thead><tbody>';
-                $summaries = self::sample_summary($report['samples']);
-                if (!$summaries) echo '<tr><td colspan="6">本次没有可统计的有效样本，请检查 HTTP 状态与回环访问。</td></tr>';
-                foreach ($summaries as $state=>$summary) {
-                    echo '<tr><td>' . esc_html($state) . ' / ' . (int)$summary['count'] . '</td>';
-                    foreach (['ms','before_ms','work_ms','request_ms','work_queries'] as $metric) {
-                        $stat = $summary['metrics'][$metric] ?? null;
-                        echo '<td>' . ($stat ? esc_html(number_format($stat['median'], 2)) . '<br><small>' . esc_html(number_format($stat['min'], 2) . '–' . number_format($stat['max'], 2)) . ' · n=' . (int)$stat['n'] . '</small>' : '—') . '</td>';
-                    }
-                    echo '</tr>';
-                }
-                echo '</tbody></table></div><p class="ss-field-help">上表为中位数，下方为最小–最大及有效样本数；失败请求不参与统计。空白响应头表示未采集，不能按零计。该基线不等于浏览器 TTFB 或 PageSpeed。</p>';
-                echo '<details><summary>查看每次请求的性能与依赖</summary>';
-            }
-            foreach ($report['samples'] as $i=>$sample) {
-                $query_label = self::query_bypass_label($sample['cache'] ?? '');
-                if ($query_label !== '') echo '<p>请求 ' . ($i+1) . '：查询保护 · ' . esc_html($query_label) . '。</p>';
-                if (isset($sample['before_ms']) && $sample['before_ms'] !== '') echo '<p>请求 ' . ($i+1) . '：缓存前 ' . esc_html($sample['before_ms']) . ' ms / ' . esc_html($sample['before_queries']) . ' 次查询；PHP 请求 ' . esc_html($sample['request_ms']) . ' ms。</p>';
-                if (isset($sample['work_ms']) && $sample['work_ms'] !== '') echo '<p>请求 ' . ($i+1) . '：Vela 缓存阶段 ' . esc_html($sample['work_ms']) . ' ms；PHP 峰值内存 ' . esc_html(number_format(($sample['peak_bytes'] ?? 0) / 1048576, 2)) . ' MiB。</p>';
-                if (isset($sample['work_queries']) && $sample['work_queries'] !== '') echo '<p>请求 ' . ($i+1) . '：缓存阶段数据库查询 ' . esc_html($sample['work_queries']) . ' 次（包含依赖复核，不含此前 WordPress 启动）。</p>';
-                if (!empty($sample['dependency_mode'])) echo '<p style="overflow-wrap:anywhere">请求 ' . ($i+1) . '：失效模式 ' . esc_html($sample['dependency_mode'] === 'code' ? '按代码依赖' : '保守全量') . '；读取资源：' . esc_html($sample['dependencies'] ?: '未记录') . '。</p>';
-                if (!empty($sample['content_mode'])) {
-                    echo '<p style="overflow-wrap:anywhere">请求 ' . ($i+1) . '：内容关联 ' . esc_html($sample['content_mode'] === 'declared' ? '已声明，按实际内容范围失效' : '保守全量') . '；范围：' . esc_html($sample['content_scopes'] ?? '—') . '；内容 ID：' . esc_html(($sample['content_posts'] ?? '') ?: '无') . '；查询类型：' . esc_html(($sample['content_queries'] ?? '') ?: '无') . '。</p>';
-                    if (!empty($sample['content_fallback'])) echo '<p>保守原因：' . esc_html(self::content_reasons($sample['content_fallback'])) . '。</p>';
-                }
-                if (!empty($sample['assets'])) {
-                    $assets = $sample['assets'];
-                    echo '<p>请求 ' . ($i+1) . '：Vela 静态文件 ' . (int) $assets['static'] . ' 项；保留内联 ' . (int) $assets['inline'] . ' 项 / ' . (int) $assets['inline_bytes'] . ' 字节' . (!empty($assets['reasons']) ? '（' . esc_html(implode('、', $assets['reasons'])) . '）' : '') . '。</p>';
-                }
-            }
-            if (($report['kind'] ?? '') === 'baseline') echo '</details>';
-            if (!empty($report['asset_checks'])) {
-                echo '<details><summary>静态文件访问检查（最多 4 项）</summary>';
-                foreach ($report['asset_checks'] as $asset) echo '<p style="overflow-wrap:anywhere">' . esc_html($asset['name']) . ' · HTTP ' . (int) $asset['status'] . ' · ' . esc_html($asset['type']) . ' · ' . ($asset['matches'] ? '与发布代码字节一致' : '未确认字节一致，请检查主机 / CDN') . (empty($asset['usable']) ? '；状态 / MIME / 字节未全部通过，请检查资源分发设置' : '；状态与 MIME 通过') . '</p>';
-                echo '</details>';
-            }
-            $a = $report['samples'][0] ?? []; $b = $report['samples'][1] ?? [];
-            if (isset($a['hash'], $b['hash'])) echo '<p>两次 HTML：' . ($a['hash'] === $b['hash'] ? '一致' : '不同') . '；缓存代次：' . esc_html($a['generation']) . ' / ' . esc_html($b['generation']) . '。</p>';
-            if (!empty($a['origin_hash']) && !empty($b['origin_hash'])) echo '<p>Vela 原始缓存 HTML：' . ($a['origin_hash'] === $b['origin_hash'] ? '一致' : '不同') . '。网络返回的 HTML 还可能经过其他输出层或 CDN 改写。</p>';
-            if (!empty($report['diff'])) echo '<details><summary>查看首次网络响应差异（字节 ' . (int) $report['diff']['offset'] . '）</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere">' . esc_html($report['diff']['a'] . "\n→\n" . $report['diff']['b']) . '</pre></details>';
-        }
+        foreach ($history as $report) if (is_array($report) && isset($report['samples'],$report['url'],$report['time'])) self::render_diagnostic_report($report);
         echo '<details><summary>指标与缓存失效说明</summary><p>回环耗时从后台发起匿名请求到收到响应，包含回环网络。请求前段从 PHP 请求开始到 Vela 缓存入口，包含 WordPress 启动、插件与主查询；缓存阶段从该入口到取回缓存或渲染完成采样点。PHP 请求耗时为前两段合计，不含网络及采样点后的 shutdown 等处理，不能当作服务器完整响应时间。查询数按缓存入口分段；PHP 峰值覆盖整个请求，不能与浏览器内存混用。缺少响应头表示该指标未取得。静态项只统计 Vela 专用字段，不代表整页全部资源。</p><p>基线每次 5 个匿名请求，单次最多等待 5 秒，不额外请求静态文件；两次检查保留静态文件访问核对。只有 HTTP 200 且具有 HIT / MISS / BYPASS 状态的有效样本参与分组统计，各指标缺失时分别排除。少量样本用于本站重复比较，不等于浏览器 TTFB 或 PageSpeed。</p><p>内容变更默认通过整体内容代次使页面失效；内容依赖开关与扩展完整声明同时生效后可按内容类型验证；固定引用子开关允许已声明的单个内容 ID 复核。原生导航已登记依赖，自定义导航和未知查询仍保守。媒体、分类 / 菜单、主题或全局模板等继续使结构代次整体失效。普通内容变化时结构代次摘要可以保持不变。按代码依赖模式独立缩小单页代码与栏目模板发布的范围；MISS; dependency-changed 表示已检测到依赖改变。草稿保存与历史载入保持正式数据指纹，不清除正式缓存。每次命中与写入前复核依赖。代码超过 32 项或依赖读取失败则绕过；内容图超过 32 个 ID / 类型时回退全部内容覆盖。旧条目按有效期过期，由 WordPress 清理；主机、CDN 与其他缓存插件须分别清理。命中响应要求浏览器重新验证，不对 CDN 发出共享缓存授权。每项最多 1 MiB。</p></details></div></div>';
     }
 

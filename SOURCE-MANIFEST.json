@@ -213,7 +213,7 @@
   },
   {
     "path": "vela/includes/class-page-cache.php",
-    "sha256": "071dd4e712bb7c9fee04fd4c1b1feab539e4c31833aa3770429440d3ea12fa52"
+    "sha256": "e2966247c8d2fe5b212b984098c88fbec8b7c7a39a765506927ff9a2b8a18348"
   },
   {
     "path": "vela/includes/class-page-html-export.php",
@@ -469,6 +469,6 @@
   },
   {
     "path": "vela/vela.php",
-    "sha256": "fb5e2f7bdc656083ab0422f7c4d4ca7dc22ce2cbc4371c636323f3b579c7aeac"
+    "sha256": "586385bd188b11fab74815fd97787f1978dc35e92c126397831bf942cff068bd"
   }
 ]
