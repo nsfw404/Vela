@@ -2,6 +2,14 @@
 if (!defined('ABSPATH')) exit;
 
 trait Vela_Inquiry_Admin_Inquiry_View {
+    public static function inquiry_page_state($total, $page, $per_page=50) {
+        $per_page=max(1,min(100,(int)$per_page));
+        $total=max(0,(int)$total);
+        $pages=max(1,(int)ceil($total/$per_page));
+        $page=max(1,min($pages,(int)$page));
+        return ['total'=>$total,'per_page'=>$per_page,'pages'=>$pages,'page'=>$page,'offset'=>($page-1)*$per_page];
+    }
+
     public static function bulk_feedback_message($result, $action) {
         if (!is_string($result)) return '';
         if ($result === 'empty') return '未执行批量操作：请先选择询盘。';
@@ -24,8 +32,15 @@ trait Vela_Inquiry_Admin_Inquiry_View {
             $where = 'WHERE status = %s';
             $args[] = $filter;
         }
-        $sql = "SELECT * FROM {$wpdb->prefix}vela_inquiries {$where} ORDER BY id DESC LIMIT 200";
-        $rows = $args ? $wpdb->get_results($wpdb->prepare($sql, $args), ARRAY_A) : $wpdb->get_results($sql, ARRAY_A);
+        $count_sql="SELECT COUNT(*) FROM {$wpdb->prefix}vela_inquiries {$where}";
+        $total_raw=$args ? $wpdb->get_var($wpdb->prepare($count_sql,$args)) : $wpdb->get_var($count_sql);
+        $total_known=is_numeric($total_raw);
+        $page_state=self::inquiry_page_state($total_known ? $total_raw : 0, isset($_GET['paged']) && is_scalar($_GET['paged']) ? absint($_GET['paged']) : 1, 50);
+        $sql = "SELECT * FROM {$wpdb->prefix}vela_inquiries {$where} ORDER BY id DESC LIMIT %d OFFSET %d";
+        $query_args=$args;
+        $query_args[]=$page_state['per_page'];
+        $query_args[]=$page_state['offset'];
+        $rows = $wpdb->get_results($wpdb->prepare($sql, $query_args), ARRAY_A);
         $can_manage = Vela_Capabilities::can_manage();
         $filters = [
             'all' => '全部', 'pending' => '待分析', 'analyzed' => '已分析', 'assigned' => '已分配',
@@ -33,6 +48,7 @@ trait Vela_Inquiry_Admin_Inquiry_View {
         ];
         ?>
         <div class="space-y-5">
+            <?php if (!$total_known) : ?><div class="ss-notice ss-notice--warning" role="status"><p>暂时无法读取询盘总数；当前只显示最近一页查询结果，分页位置未能校准。</p></div><?php endif; ?>
             <?php
             if (isset($_GET['bulk_result']) && is_string($_GET['bulk_result'])) {
                 $message=self::bulk_feedback_message(sanitize_text_field(wp_unslash($_GET['bulk_result'])), isset($_GET['bulk_action']) && is_string($_GET['bulk_action']) ? sanitize_key(wp_unslash($_GET['bulk_action'])) : '');
@@ -48,6 +64,7 @@ trait Vela_Inquiry_Admin_Inquiry_View {
                     </a>
                 <?php endforeach; ?>
             </div>
+            <?php $this->render_inquiry_pagination($filter,$page_state); ?>
 
             <?php if ($can_manage) : ?>
             <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>"
@@ -66,7 +83,7 @@ trait Vela_Inquiry_Admin_Inquiry_View {
                     </select>
                     <button type="submit" class="ss-button ss-button-primary"
                             onclick="return confirm('确认对勾选询盘执行批量操作？永久删除不可恢复。')">应用批量操作</button>
-                    <span class="ml-auto text-xs text-slate-500">显示最近 <?php echo count($rows); ?> 条</span>
+                    <span class="ml-auto text-xs text-slate-500">第 <?php echo (int)$page_state['page']; ?> / <?php echo (int)$page_state['pages']; ?> 页 · 本页 <?php echo count($rows); ?> 条 · 共 <?php echo (int)$page_state['total']; ?> 条</span>
                 </div>
                 <div class="overflow-x-auto">
                     <table class="vela-inquiry-table w-full text-[13px]" style="border-collapse:collapse">
@@ -181,8 +198,22 @@ trait Vela_Inquiry_Admin_Inquiry_View {
                 </div>
             </div>
             <?php endif; ?>
+            <?php $this->render_inquiry_pagination($filter,$page_state); ?>
         </div>
         <?php
+    }
+
+    private function render_inquiry_pagination($filter, array $state) {
+        if ($state['pages']<=1) return;
+        $base=['filter'=>$filter];
+        $previous=max(1,$state['page']-1); $next=min($state['pages'],$state['page']+1);
+        echo '<nav class="flex flex-wrap items-center gap-2" aria-label="询盘列表分页">';
+        if ($state['page']>1) echo '<a class="ss-button" href="' . esc_url($this->hub_url('inquiries',$base+['paged'=>$previous])) . '">上一页</a>';
+        else echo '<span class="ss-button" aria-disabled="true" style="opacity:.5">上一页</span>';
+        echo '<span class="text-xs text-slate-600" aria-current="page">第 ' . (int)$state['page'] . ' / ' . (int)$state['pages'] . ' 页，共 ' . (int)$state['total'] . ' 条</span>';
+        if ($state['page']<$state['pages']) echo '<a class="ss-button" href="' . esc_url($this->hub_url('inquiries',$base+['paged'=>$next])) . '">下一页</a>';
+        else echo '<span class="ss-button" aria-disabled="true" style="opacity:.5">下一页</span>';
+        echo '</nav>';
     }
 
     private function render_inquiry_detail($id) {
