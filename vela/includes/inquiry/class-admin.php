@@ -201,8 +201,16 @@ final class Vela_Inquiry_Admin {
     public function inquiry_cleanup() {
         global $wpdb;
         $this->guard('vela_inquiry_cleanup');
-        $status = isset($_POST['cleanup_status']) ? sanitize_key($_POST['cleanup_status']) : 'all';
-        $days = isset($_POST['older_than_days']) ? absint($_POST['older_than_days']) : 0;
+        $raw_status=$_POST['cleanup_status'] ?? 'all';
+        $status=is_string($raw_status) ? sanitize_key(wp_unslash($raw_status)) : '';
+        $raw_days=$_POST['older_than_days'] ?? '0';
+        $days_text=is_string($raw_days) ? wp_unslash($raw_days) : (is_int($raw_days) ? (string)$raw_days : '');
+        $valid_days=preg_match('/^\d{1,6}$/D',$days_text)===1 && (int)$days_text<=365000;
+        $days=$valid_days ? (int)$days_text : 0;
+        if (!in_array($status, ['all','spam','low','review','closed','assigned'], true) || !$valid_days) {
+            wp_safe_redirect(add_query_arg(['cleanup_result'=>'invalid'], wp_get_referer() ?: admin_url('admin.php?page=vela-inquiry&tab=inquiries')));
+            exit;
+        }
         $where = [];
         $args = [];
         if ($status === 'low') {

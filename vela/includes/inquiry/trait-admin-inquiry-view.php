@@ -2,6 +2,15 @@
 if (!defined('ABSPATH')) exit;
 
 trait Vela_Inquiry_Admin_Inquiry_View {
+    public static function cleanup_feedback_message($result) {
+        if (!is_string($result)) return '';
+        if ($result==='invalid') return '未执行清理：请选择有效的状态条件后重试。';
+        if (!ctype_digit($result)) return '';
+        $count=(int)$result;
+        if ($count===0) return '按当前条件未匹配到需要清理的询盘。';
+        return '按当前条件匹配 ' . number_format_i18n($count) . ' 条询盘，已提交逐条清理尝试；并发更新或单条删除失败时记录仍可能保留，请刷新列表核对。';
+    }
+
     public static function inquiry_page_state($total, $page, $per_page=50) {
         $per_page=max(1,min(100,(int)$per_page));
         $total=max(0,(int)$total);
@@ -52,6 +61,10 @@ trait Vela_Inquiry_Admin_Inquiry_View {
             <?php
             if (isset($_GET['bulk_result']) && is_string($_GET['bulk_result'])) {
                 $message=self::bulk_feedback_message(sanitize_text_field(wp_unslash($_GET['bulk_result'])), isset($_GET['bulk_action']) && is_string($_GET['bulk_action']) ? sanitize_key(wp_unslash($_GET['bulk_action'])) : '');
+                if ($message !== '') echo '<div class="ss-notice ss-notice--info" role="status"><p>' . esc_html($message) . '</p></div>';
+            }
+            if (isset($_GET['cleanup_result']) && is_string($_GET['cleanup_result'])) {
+                $message=self::cleanup_feedback_message(sanitize_text_field(wp_unslash($_GET['cleanup_result'])));
                 if ($message !== '') echo '<div class="ss-notice ss-notice--info" role="status"><p>' . esc_html($message) . '</p></div>';
             }
             ?>
@@ -148,7 +161,7 @@ trait Vela_Inquiry_Admin_Inquiry_View {
                         <option value="assigned">已分配</option>
                     </select>
                     <span>清理</span>
-                    <input type="number" name="older_than_days" aria-label="清理早于多少天的询盘" value="0" min="0" class="rounded-lg h-9 w-24 border-slate-300 px-3">
+                    <input type="number" name="older_than_days" aria-label="清理早于多少天的询盘" value="0" min="0" max="365000" class="rounded-lg h-9 w-24 border-slate-300 px-3">
                     <span>天前的数据</span>
                     <button type="submit" class="ss-button">执行清理</button>
                     <span class="text-xs text-slate-500">0 表示不限制时间。</span>
