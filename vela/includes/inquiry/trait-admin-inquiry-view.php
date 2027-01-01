@@ -119,7 +119,7 @@ trait Vela_Inquiry_Admin_Inquiry_View {
                                 </td>
                                 <td class="vela-inq-time px-4 py-3 text-slate-500 whitespace-nowrap"><?php echo esc_html($row['created_at']); ?></td>
                                 <td class="vela-inq-action px-4 py-3 text-right">
-                                    <a href="<?php echo esc_url($this->hub_url('inquiries', ['view' => (int) $row['id']])); ?>"
+                                    <a href="<?php echo esc_url($this->hub_url('inquiries', array_merge(['view'=>(int)$row['id']], ['filter'=>$filter,'paged'=>$page_state['page']]))); ?>"
                                        class="text-blue-600 hover:text-blue-800 font-medium no-underline text-[13px]">详情 →</a>
                                 </td>
                             </tr>
@@ -185,7 +185,7 @@ trait Vela_Inquiry_Admin_Inquiry_View {
                                 </td>
                                 <td class="vela-inq-time px-4 py-3 text-slate-500 whitespace-nowrap"><?php echo esc_html($row['created_at']); ?></td>
                                 <td class="vela-inq-action px-4 py-3 text-right">
-                                    <a href="<?php echo esc_url($this->hub_url('inquiries', ['view' => (int) $row['id']])); ?>"
+                                    <a href="<?php echo esc_url($this->hub_url('inquiries', array_merge(['view'=>(int)$row['id']], ['filter'=>$filter,'paged'=>$page_state['page']]))); ?>"
                                        class="text-blue-600 hover:text-blue-800 font-medium no-underline text-[13px]">详情 →</a>
                                 </td>
                             </tr>
@@ -216,7 +216,7 @@ trait Vela_Inquiry_Admin_Inquiry_View {
         echo '</nav>';
     }
 
-    private function render_inquiry_detail($id) {
+    private function render_inquiry_detail($id, array $list_context=[]) {
         global $wpdb;
         $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$wpdb->prefix}vela_inquiries WHERE id = %d", $id), ARRAY_A);
         if (!$row) {
@@ -228,7 +228,7 @@ trait Vela_Inquiry_Admin_Inquiry_View {
         <div class="space-y-5">
             <div class="flex items-center justify-between flex-wrap gap-3">
                 <div class="flex items-center gap-3 flex-wrap">
-                    <a href="<?php echo esc_url($this->hub_url('inquiries')); ?>" class="text-blue-600 hover:text-blue-800 no-underline text-[13px] font-medium">← 返回列表</a>
+                    <a href="<?php echo esc_url($this->hub_url('inquiries', $list_context)); ?>" class="text-blue-600 hover:text-blue-800 no-underline text-[13px] font-medium">← 返回列表</a>
                     <h1 class="text-lg font-bold m-0">询盘 #<?php echo (int) $row['id']; ?></h1>
                     <?php echo $this->grade_badge($row['grade']); ?>
                     <?php echo $this->status_badge($row['status']); ?>
@@ -239,6 +239,8 @@ trait Vela_Inquiry_Admin_Inquiry_View {
                 <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" class="flex flex-wrap gap-2 mt-3">
                     <input type="hidden" name="action" value="vela_inquiry_action">
                     <input type="hidden" name="inquiry_id" value="<?php echo (int) $row['id']; ?>">
+                    <input type="hidden" name="list_filter" value="<?php echo esc_attr($list_context['filter'] ?? 'all'); ?>">
+                    <input type="hidden" name="list_paged" value="<?php echo (int)($list_context['paged'] ?? 1); ?>">
                     <?php wp_nonce_field('vela_inquiry_action_' . $row['id']); ?>
                     <button class="ss-button" name="todo" value="retry">重新 AI 分析</button>
                     <button class="ss-button" name="todo" value="assign">标记有效并分配</button>

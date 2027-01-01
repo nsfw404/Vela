@@ -134,7 +134,12 @@ final class Vela_Inquiry_Admin {
                 <?php
                 if ($tab === 'inquiries') {
                     if (isset($_GET['view'])) {
-                        $this->render_inquiry_detail(absint($_GET['view']));
+                        $filter = isset($_GET['filter']) && is_string($_GET['filter']) ? sanitize_key(wp_unslash($_GET['filter'])) : 'all';
+                        if (!in_array($filter, ['all','pending','analyzed','assigned','spam','review','failed','assignment_failed','pending_assign'], true)) $filter = 'all';
+                        $list_context = ['filter'=>$filter];
+                        $paged = isset($_GET['paged']) && is_scalar($_GET['paged']) ? absint($_GET['paged']) : 1;
+                        if ($paged > 1) $list_context['paged'] = min(1000000, $paged);
+                        $this->render_inquiry_detail(absint($_GET['view']), $list_context);
                     } else {
                         $this->render_inquiries();
                     }
@@ -264,7 +269,12 @@ final class Vela_Inquiry_Admin {
         if (class_exists('Vela_Features') && in_array($todo, ['retry','assign','reassign'], true) && !Vela_Features::on('inquiries', true)) wp_die('询盘接收与处理已关闭，请先开启。');
         (new Vela_Inquiry_Actions())->apply($id, $todo);
         Vela_Inquiry_Submission::log($id, 'manual', '人工操作询盘：' . $todo, []);
-        wp_safe_redirect(admin_url('admin.php?page=vela-inquiry&tab=inquiries&view=' . $id));
+        $filter=isset($_POST['list_filter']) && is_string($_POST['list_filter']) ? sanitize_key(wp_unslash($_POST['list_filter'])) : 'all';
+        if (!in_array($filter, ['all','pending','analyzed','assigned','spam','review','failed','assignment_failed','pending_assign'], true)) $filter='all';
+        $list_args=['view'=>$id,'filter'=>$filter];
+        $paged=isset($_POST['list_paged']) && is_scalar($_POST['list_paged']) ? absint($_POST['list_paged']) : 1;
+        if ($paged>1) $list_args['paged']=min(1000000,$paged);
+        wp_safe_redirect($this->hub_url('inquiries',$list_args));
         exit;
     }
 
