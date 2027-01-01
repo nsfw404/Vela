@@ -175,8 +175,13 @@ final class Vela_Inquiry_Admin {
         $ids = isset($_POST['inquiry_ids']) && is_array($_POST['inquiry_ids']) ? array_map('absint', wp_unslash($_POST['inquiry_ids'])) : [];
         $ids = array_values(array_unique(array_filter($ids)));
         $action = isset($_POST['bulk_action']) ? sanitize_key($_POST['bulk_action']) : '';
+        $allowed = ['retry','assign','reassign','spam','review','close','delete'];
+        if (!in_array($action, $allowed, true)) {
+            wp_safe_redirect(add_query_arg(['bulk_result'=>'invalid'], wp_get_referer() ?: admin_url('admin.php?page=vela-inquiry&tab=inquiries')));
+            exit;
+        }
         if (class_exists('Vela_Features') && in_array($action, ['retry','assign','reassign'], true) && !Vela_Features::on('inquiries', true)) wp_die('询盘接收与处理已关闭，请先开启。');
-        if (!$ids || $action === '') {
+        if (!$ids) {
             wp_safe_redirect(add_query_arg(['bulk_result'=>'empty'], wp_get_referer() ?: admin_url('admin.php?page=vela-inquiry&tab=inquiries')));
             exit;
         }
@@ -184,7 +189,7 @@ final class Vela_Inquiry_Admin {
         $now = current_time('mysql');
         foreach ($ids as $id) $actions->apply($id, $action, $now);
         Vela_Inquiry_Submission::log(0, 'bulk', '批量操作询盘：' . $action, ['ids'=>$ids]);
-        wp_safe_redirect(add_query_arg(['bulk_result'=>count($ids)], wp_get_referer() ?: admin_url('admin.php?page=vela-inquiry&tab=inquiries')));
+        wp_safe_redirect(add_query_arg(['bulk_result'=>count($ids),'bulk_action'=>$action], wp_get_referer() ?: admin_url('admin.php?page=vela-inquiry&tab=inquiries')));
         exit;
     }
 

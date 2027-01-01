@@ -2,6 +2,17 @@
 if (!defined('ABSPATH')) exit;
 
 trait Vela_Inquiry_Admin_Inquiry_View {
+    public static function bulk_feedback_message($result, $action) {
+        if (!is_string($result)) return '';
+        if ($result === 'empty') return '未执行批量操作：请先选择询盘。';
+        if ($result === 'invalid') return '未执行批量操作：请选择有效操作后重试。';
+        if (!ctype_digit($result)) return '';
+        $labels=['retry'=>'重新 AI 分析','assign'=>'标记有效并分配','reassign'=>'重新分配',
+            'spam'=>'标记垃圾','review'=>'标记待复核','close'=>'关闭','delete'=>'永久删除'];
+        $label=is_string($action) ? ($labels[$action] ?? '批量操作') : '批量操作';
+        return '已提交“' . $label . '”批量操作请求，共 ' . min(200, (int)$result) . ' 条。请核对列表状态与操作日志；此提示不代表外部邮件或 AI 服务调用成功。';
+    }
+
     public function render_inquiries() {
         global $wpdb;
         if (!Vela_Capabilities::can_view()) wp_die('权限不足');
@@ -22,6 +33,12 @@ trait Vela_Inquiry_Admin_Inquiry_View {
         ];
         ?>
         <div class="space-y-5">
+            <?php
+            if (isset($_GET['bulk_result']) && is_string($_GET['bulk_result'])) {
+                $message=self::bulk_feedback_message(sanitize_text_field(wp_unslash($_GET['bulk_result'])), isset($_GET['bulk_action']) && is_string($_GET['bulk_action']) ? sanitize_key(wp_unslash($_GET['bulk_action'])) : '');
+                if ($message !== '') echo '<div class="ss-notice ss-notice--info" role="status"><p>' . esc_html($message) . '</p></div>';
+            }
+            ?>
             <div class="vela-inquiry-filters">
                 <?php foreach ($filters as $key => $label) : ?>
                     <a href="<?php echo esc_url($this->hub_url('inquiries', ['filter' => $key])); ?>"
