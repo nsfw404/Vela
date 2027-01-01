@@ -301,7 +301,12 @@ final class Vela_SEO_Metadata {
         $title = self::template_text($templates['title'],$post,$description) ?: get_the_title($post->ID) . ' – ' . get_bloginfo('name');
         $auto_description=self::template_text($templates['description'],$post,$description) ?: $description;
         echo '<div class="vela-seo-preview" data-title-template="'.esc_attr($templates['title']).'" data-description-template="'.esc_attr($templates['description']).'" data-type="'.esc_attr($types[$post->post_type]??$post->post_type).'" data-site="' . esc_attr(get_bloginfo('name')) . '" data-title="' . esc_attr(get_the_title($post->ID)) . '" data-description="' . esc_attr($description) . '" data-url="' . esc_attr(get_permalink($post->ID)) . '" style="padding:16px;background:#f8fafc;border:1px solid #dbe3ee;border-radius:8px;margin:0 0 18px;overflow-wrap:anywhere">';
-        echo '<strong>搜索摘要预览</strong><p class="vela-seo-preview-url" style="color:#475569;margin:10px 0 4px;font-size:12px">' . esc_html(get_permalink($post->ID)) . '</p><div class="vela-seo-preview-title" style="color:#1a0dab;font-size:19px;line-height:1.4">' . esc_html($values['title'] ?: $title) . '</div><p class="vela-seo-preview-description" style="color:#475569;margin:6px 0;line-height:1.6">' . esc_html($values['description'] ?: $auto_description) . '</p><p class="vela-seo-preview-counts" style="font-size:12px;color:#64748b;margin:8px 0"></p><p style="font-size:12px;color:#64748b;margin:0">预览仅供参考；中文字符更宽，搜索引擎可能改写或截断摘要。长度提示不会阻止保存，最终输出请在技术检查中核对。</p></div>';
+        echo '<strong>Vela 搜索摘要预览（非实际输出）</strong><p class="vela-seo-preview-url" style="color:#475569;margin:10px 0 4px;font-size:12px">' . esc_html(get_permalink($post->ID)) . '</p><div class="vela-seo-preview-title" style="color:#1a0dab;font-size:19px;line-height:1.4">' . esc_html($values['title'] ?: $title) . '</div><p class="vela-seo-preview-description" style="color:#475569;margin:6px 0;line-height:1.6">' . esc_html($values['description'] ?: $auto_description) . '</p><p class="vela-seo-preview-counts" style="font-size:12px;color:#64748b;margin:8px 0"></p>';
+        echo '<p style="font-size:12px;color:#64748b;margin:0">此处根据当前表单和 Vela 模板模拟，不读取公开页面。搜索引擎可能改写或截断摘要；长度提示不会阻止保存。</p>';
+        if ($post->post_status==='publish' && empty($post->post_password) && current_user_can('manage_options') && is_post_type_viewable($post->post_type)) {
+            echo '<p><a href="' . esc_url(admin_url('admin.php?page=vela-seo&tab=health&post_id=' . (int)$post->ID)) . '">打开此内容的实际输出检查</a>（若有未保存的编辑，请先保存。）</p>';
+        }
+        echo '</div>';
     }
 
     public static function render_settings() {
