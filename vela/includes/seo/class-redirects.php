@@ -12,6 +12,7 @@ final class Vela_SEO_Redirects {
         add_action('template_redirect', [$this, 'redirect'], -110);
         add_action('admin_post_vela_seo_redirect', [$this, 'save_action']);
         add_action('admin_post_vela_seo_redirect_control', [$this, 'save_control']);
+        add_action('admin_post_vela_seo_redirect_test', [$this, 'test_action']);
     }
 
     public static function enabled() { return class_exists('Vela_Features') ? Vela_Features::on('redirects') : get_option(self::ENABLED_OPTION, '1') !== '0'; }
@@ -229,6 +230,23 @@ final class Vela_SEO_Redirects {
         exit;
     }
 
+    /** Read-only simulation against saved rules; never sends an HTTP request. */
+    public function test_action() {
+        if (!current_user_can('manage_options')) wp_die('权限不足', '', ['response'=>403]);
+        check_admin_referer('vela_seo_redirect_test');
+        $input=isset($_POST['test_path']) && is_string($_POST['test_path']) ? trim(wp_unslash($_POST['test_path'])) : '';
+        $path=self::path($input);
+        $result=['path'=>is_string($input) ? substr($input,0,1500) : '', 'enabled'=>self::enabled(), 'decision'=>false, 'error'=>''];
+        if ($path===false || strpos($input,'?')!==false || strpos($input,'#')!==false || !self::public_path($path)) {
+            $result['error']='输入本站公开路径（从 / 开始），不含查询参数或 # 片段。';
+        } else {
+            $result['path']=$path;
+            $result['decision']=self::decision($path,'GET');
+        }
+        set_transient('vela_redirect_test_' . get_current_user_id(), $result, 5 * MINUTE_IN_SECONDS);
+        wp_safe_redirect(self::admin_url(['redirect_test'=>'1'])); exit;
+    }
+
     private static function hidden($state, $id, $command) {
         echo '<input type="hidden" name="action" value="vela_seo_redirect"><input type="hidden" name="command" value="' . esc_attr($command) . '"><input type="hidden" name="id" value="' . esc_attr($id) . '"><input type="hidden" name="revision" value="' . esc_attr($state['revision'] ?? '') . '">';
         wp_nonce_field('vela_seo_redirect');
@@ -276,6 +294,32 @@ final class Vela_SEO_Redirects {
                 </div>
                 <p><button type="submit" class="button button-primary"><?php echo $edit !== '' ? '保存修改' : '添加规则'; ?></button> <?php if ($edit !== '') : ?><a class="button" href="<?php echo esc_url(self::admin_url()); ?>">取消编辑</a><?php endif; ?></p>
             </form>
+        </div>
+        <div class="ss-card bg-white border border-slate-200 rounded-2xl" style="padding:24px;margin-top:20px">
+            <h2 style="margin-top:0">测试已保存规则</h2>
+            <p>只按当前保存规则模拟一个 GET 路径匹配；不保存规则、不请求目标网址，也不检查其他插件、WordPress Canonical 或服务器跳转。</p>
+            <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+                <input type="hidden" name="action" value="vela_seo_redirect_test">
+                <?php wp_nonce_field('vela_seo_redirect_test'); ?>
+                <label for="vela-redirect-test-path">本站公开路径（不含查询参数）</label>
+                <input id="vela-redirect-test-path" name="test_path" type="text" maxlength="1500" value="" placeholder="/old-page/" style="width:100%;max-width:640px;box-sizing:border-box">
+                <p><button type="submit" class="ss-button">模拟 GET 匹配</button></p>
+            </form>
+            <?php
+            if (isset($_GET['redirect_test'])) {
+                $test=get_transient('vela_redirect_test_' . get_current_user_id());
+                if (is_array($test)) {
+                    if (!empty($test['error'])) echo '<p role="alert">' . esc_html($test['error']) . '</p>';
+                    elseif (!empty($test['decision']) && is_array($test['decision'])) {
+                        echo '<p role="status">GET ' . esc_html($test['path']) . ' 会命中规则并返回 HTTP ' . (int)$test['decision']['status'] . ' → ' . esc_html($test['decision']['target']) . '。不会继续请求目标或模拟后续多步跳转。</p>';
+                    } else {
+                        $reason=empty($test['enabled']) ? 'Vela 重定向当前未生效（总开关关闭或由外部提供方接管）。' : '当前保存的启用规则中没有匹配此路径的规则。';
+                        echo '<p role="status">GET ' . esc_html($test['path']) . '：' . esc_html($reason) . '</p>';
+                    }
+                    delete_transient('vela_redirect_test_' . get_current_user_id());
+                }
+            }
+            ?>
         </div>
         <div class="ss-card bg-white border border-slate-200 rounded-2xl" style="padding:24px">
             <h2 style="margin-top:0">已保存规则（<?php echo count((array) $rules); ?>）</h2>
