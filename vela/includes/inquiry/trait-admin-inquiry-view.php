@@ -68,7 +68,7 @@ trait Vela_Inquiry_Admin_Inquiry_View {
                 if ($message !== '') echo '<div class="ss-notice ss-notice--info" role="status"><p>' . esc_html($message) . '</p></div>';
             }
             ?>
-            <div class="vela-inquiry-filters">
+            <nav class="vela-inquiry-filters" aria-label="按状态筛选询盘">
                 <?php foreach ($filters as $key => $label) : ?>
                     <a href="<?php echo esc_url($this->hub_url('inquiries', ['filter' => $key])); ?>"
                        <?php if ($filter === $key) echo 'aria-current="page"'; ?>
@@ -77,7 +77,7 @@ trait Vela_Inquiry_Admin_Inquiry_View {
                         <?php echo esc_html($label); ?>
                     </a>
                 <?php endforeach; ?>
-            </div>
+            </nav>
             <?php $this->render_inquiry_pagination($filter,$page_state); ?>
 
             <?php if ($can_manage) : ?>
