@@ -313,37 +313,40 @@ final class Vela_SEO_Metadata {
         $settings = self::settings();
         echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '"><input type="hidden" name="action" value="vela_seo_metadata_save">';
         wp_nonce_field('vela_seo_metadata_save');
-        echo '<div class="ss-card"><div class="ss-card-header"><h2 style="margin:0">站点 SEO 默认值</h2><p>具体页面、文章和产品的 SEO 请在对应编辑页的「Vela · SEO」面板设置；此处管理全站输出和默认分享图。</p></div><div class="ss-card-body">';
-        echo '<p><a class="ss-button" href="' . esc_url(admin_url('edit.php?post_type=page')) . '">选择页面设置 SEO</a> <a class="ss-button" href="' . esc_url(admin_url('edit.php')) . '">选择文章设置 SEO</a></p>';
+        echo '<div class="ss-card"><div class="ss-card-header"><h2 style="margin:0">站点 SEO 默认值</h2><p>先管理全站输出控制与默认值；单页、文章和产品的专属 SEO 字段可在对应编辑页的「Vela · SEO」面板设置。</p></div><div class="ss-card-body">';
+        echo '<p><a class="ss-button" href="' . esc_url(admin_url('edit.php?post_type=page')) . '">前往页面列表</a> <a class="ss-button" href="' . esc_url(admin_url('edit.php')) . '">前往文章列表</a></p>';
         $provider = self::external_provider();
-        if ($provider) echo '<p role="status">已检测到 ' . esc_html(is_string($provider) ? $provider : '其他 SEO 插件') . '，由它输出 SEO 元数据；Vela 字段保留。</p>';
-        echo '<input type="hidden" name="metadata[output_controls_present]" value="1"><h3>Vela SEO 输出开关</h3><p>总开关控制 Vela 输出，子开关分别控制具体标签。修改后保存生效；关闭会保留各页面的 SEO 字段。</p>';
+        if ($provider) echo '<p class="ss-notice ss-notice--info" role="status">已检测到 ' . esc_html(is_string($provider) ? $provider : '其他 SEO 插件') . '。Vela 暂停输出 SEO 元数据和单页 robots 指令，已保存字段仍会保留。请在接管插件中核对单页 noindex 设置。</p>';
+        echo '<section aria-labelledby="vela-seo-output-heading" style="border-top:1px solid #e2e8f0;margin-top:20px;padding-top:18px"><h3 id="vela-seo-output-heading" style="margin:0 0 6px">输出控制</h3><p class="ss-field-help">这些开关只控制 Vela 的输出，不会清除已保存的内容字段。总开关关闭时，子功能选项仍会保留。</p><input type="hidden" name="metadata[output_controls_present]" value="1">';
         if (class_exists('Vela_Features')) Vela_Features::notice('seo_output');
         Vela_Admin_UI::toggle('metadata[enabled]', '启用 Vela SEO 输出', !empty($settings['enabled']));
-        echo '<div class="vela-feature-children"><h3>子功能</h3>';
-        foreach (['title_enabled'=>'接管 SEO 标题', 'description_enabled'=>'输出 Meta Description', 'canonical_enabled'=>'输出与协调 Canonical', 'robots_enabled'=>'应用 Vela 单页 noindex / nofollow', 'social_enabled'=>'社交标签总开关', 'og_enabled'=>'输出 Open Graph', 'twitter_enabled'=>'输出 Twitter Card', 'schema_enabled'=>'生成基础与所选类型的结构化数据', 'custom_schema_enabled'=>'输出页面自定义 JSON-LD'] as $key=>$label) Vela_Admin_UI::toggle('metadata[' . $key . ']', $label, !empty($settings[$key]));
+        echo '<div class="vela-feature-children"><h4 style="margin:14px 0 8px">标签与结构化数据</h4>';
+        foreach (['title_enabled'=>'SEO 标题', 'description_enabled'=>'Meta Description', 'canonical_enabled'=>'Canonical', 'robots_enabled'=>'单页 noindex / nofollow', 'social_enabled'=>'社交标签总开关', 'og_enabled'=>'Open Graph', 'twitter_enabled'=>'Twitter Card', 'schema_enabled'=>'自动与所选 Schema 类型', 'custom_schema_enabled'=>'自定义 JSON-LD'] as $key=>$label) Vela_Admin_UI::toggle('metadata[' . $key . ']', $label, !empty($settings[$key]));
         echo '</div>';
-        echo '<p class="ss-field-help">父级关闭或其他 SEO 插件接管时，下方选择保留但不输出。社交总开关同时控制 Open Graph 与 Twitter Card。WordPress 全站禁止索引仍独立生效；Vela 单页 robots 跟随本模块，交接时请在负责输出的 SEO 插件中核对 noindex 设置。</p>';
+        echo '<p class="ss-field-help">外部 SEO 插件接管时，Vela 的输出开关不生效、已保存字段保留。社交总开关同时控制 Open Graph 与 Twitter Card；WordPress 全站禁止索引仍独立生效。</p></section>';
         $home_id = self::static_home_id();
+        echo '<section aria-labelledby="vela-seo-home-heading" style="border-top:1px solid #e2e8f0;margin-top:20px;padding-top:18px"><h3 id="vela-seo-home-heading" style="margin:0 0 6px">首页默认值</h3>';
         if ($home_id) {
-            echo '<p><strong>静态首页：</strong>' . esc_html(get_the_title($home_id)) . ' <a class="ss-button" href="' . esc_url(get_edit_post_link($home_id, 'raw') . '#vela_seo') . '">编辑首页 SEO</a></p>';
+            echo '<p><strong>当前静态首页：</strong>' . esc_html(get_the_title($home_id)) . ' <a class="ss-button" href="' . esc_url(get_edit_post_link($home_id, 'raw') . '#vela_seo') . '">打开首页 SEO 面板</a></p>';
             if (!get_option('vela_seo_static_home_migrated')) echo '<p role="alert">旧首页默认值尚未迁入页面，暂时继续作为回退；请检查首页编辑权限与数据库写入。</p>';
             $blog_id = (int) get_option('page_for_posts');
-            if ($blog_id) echo '<p><strong>文章列表页：</strong>' . esc_html(get_the_title($blog_id)) . ' <a class="ss-button" href="' . esc_url(get_edit_post_link($blog_id, 'raw') . '#vela_seo') . '">编辑文章列表页 SEO</a></p>';
+            if ($blog_id) echo '<p><strong>文章列表页：</strong>' . esc_html(get_the_title($blog_id)) . ' <a class="ss-button" href="' . esc_url(get_edit_post_link($blog_id, 'raw') . '#vela_seo') . '">打开文章列表页 SEO 面板</a></p>';
         } else {
-            echo '<h3>最新文章首页</h3><p>当前首页显示最新文章，没有对应的静态页面；仅此首页的标题与描述在此设置。</p>';
+            echo '<p class="ss-field-help">当前首页显示最新文章。在这里设置首页第一页的搜索标题与描述，不影响各篇文章。</p>';
             self::input('metadata[home_title]', '最新文章首页 SEO 标题', $settings['home_title'], 'text', '仅首页第一页。');
             self::input('metadata[home_description]', '最新文章首页 Meta Description', $settings['home_description'], 'textarea', '留空沿用站点副标题。');
         }
-        self::input('metadata[default_image]', '默认分享图片网址', $settings['default_image'], 'url', '独立分享图优先，其次特色图片，最后使用此图。');
-        echo '<h3>内容类型标题与描述模板</h3><input type="hidden" name="metadata[templates_present]" value="1"><p>支持 {title} 内容标题、{site} 站点名称、{excerpt} 摘要 / 原生正文纯文本、{type} 内容类型名称。单页独立字段优先；模板留空沿用原有回退。不写入每篇内容，保存后影响该类型的默认输出。</p>';
+        echo '</section><section aria-labelledby="vela-seo-social-default-heading" style="border-top:1px solid #e2e8f0;margin-top:20px;padding-top:18px"><h3 id="vela-seo-social-default-heading" style="margin:0 0 6px">分享图片默认值</h3>';
+        self::input('metadata[default_image]', '默认分享图片网址', $settings['default_image'], 'url', '页面分享图片优先，其次特色图片，最后回退到此图。');
+        echo '</section><section aria-labelledby="vela-seo-template-heading" style="border-top:1px solid #e2e8f0;margin-top:20px;padding-top:18px"><h3 id="vela-seo-template-heading" style="margin:0 0 6px">内容类型标题与描述模板</h3><p class="ss-field-help">模板为对应内容类型提供默认标题与描述，不写入每一篇内容。单页字段优先；模板留空时继续沿用现有回退。变量：<code>{title}</code> 内容标题、<code>{site}</code> 站点名称、<code>{excerpt}</code> 摘要或正文纯文本、<code>{type}</code> 内容类型。</p><input type="hidden" name="metadata[templates_present]" value="1">';
         foreach(self::content_types() as $type=>$label) {
             $entry=wp_parse_args($settings['templates'][$type]??[],['title'=>'','description'=>'']);
-            echo '<details style="margin:12px 0"><summary>'.esc_html($label).'（'.esc_html($type).'）</summary>';
-            self::input('metadata[templates]['.$type.'][title]',$label.'标题模板',$entry['title'],'text','例如：{title} | {site}');
-            self::input('metadata[templates]['.$type.'][description]',$label.'描述模板',$entry['description'],'textarea','例如：{excerpt}');echo '</details>';
+            echo '<details style="margin:12px 0;border:1px solid #dbe3ee;border-radius:10px;padding:12px 14px"><summary style="cursor:pointer;font-weight:600">'.esc_html($label).'（'.esc_html($type).'）</summary><div style="padding-top:12px">';
+            self::input('metadata[templates]['.$type.'][title]',$label.' SEO 标题模板',$entry['title'],'text','例如：{title} | {site}');
+            self::input('metadata[templates]['.$type.'][description]',$label.' Meta Description 模板',$entry['description'],'textarea','例如：{excerpt}');echo '</div></details>';
         }
-        echo '<p style="font-size:13px;color:#64748b">检测到 Yoast SEO、Rank Math、All in One SEO、SEOPress 或 The SEO Framework 时，Vela 元数据及单页 robots 让位，字段保留。WordPress 全站禁止索引独立生效。自动填充会保留已有手写标签，明确填写的 Vela 字段优先；SEO 修改不建立重定向，不触发外部收录提交。</p></div></div><div style="display:flex;justify-content:flex-end;margin:20px 0"><button class="ss-button ss-button-primary" type="submit">保存站点 SEO 默认值</button></div></form>';
+        echo '<p class="ss-field-help" style="margin-top:18px">搜索摘要预览根据当前内容字段和 Vela 模板模拟；搜索引擎可能自行改写或截断。Vela 的回退输出会让位于已有手写标签；本页保存不会创建重定向或向搜索引擎提交 URL。</p></section>';
+        echo '</div></div><div style="display:flex;justify-content:flex-end;margin:20px 0"><button class="ss-button ss-button-primary" type="submit">保存 SEO 默认值</button></div></form>';
     }
 
     private static function preview() {
