@@ -338,10 +338,10 @@ final class Vela_SEO_Metadata {
         }
         echo '</section><section aria-labelledby="vela-seo-social-default-heading" style="border-top:1px solid #e2e8f0;margin-top:20px;padding-top:18px"><h3 id="vela-seo-social-default-heading" style="margin:0 0 6px">分享图片默认值</h3>';
         self::input('metadata[default_image]', '默认分享图片网址', $settings['default_image'], 'url', '页面分享图片优先，其次特色图片，最后回退到此图。');
-        echo '</section><section aria-labelledby="vela-seo-template-heading" style="border-top:1px solid #e2e8f0;margin-top:20px;padding-top:18px"><h3 id="vela-seo-template-heading" style="margin:0 0 6px">内容类型标题与描述模板</h3><p class="ss-field-help">模板为对应内容类型提供默认标题与描述，不写入每一篇内容。单页字段优先；模板留空时继续沿用现有回退。变量：<code>{title}</code> 内容标题、<code>{site}</code> 站点名称、<code>{excerpt}</code> 摘要或正文纯文本、<code>{type}</code> 内容类型。</p><input type="hidden" name="metadata[templates_present]" value="1">';
+        echo '</section><section aria-labelledby="vela-seo-template-heading" style="border-top:1px solid #e2e8f0;margin-top:20px;padding-top:18px"><h3 id="vela-seo-template-heading" style="margin:0 0 6px">按内容类型设置搜索外观默认值</h3><p class="ss-field-help">每种公开内容类型各有一组 SEO 标题与 Meta Description 模板，统一为该类型的内容提供默认值。单条内容已填写的 SEO 字段优先；字段留空时才使用对应类型的模板，模板也留空则沿用 Vela 现有回退。模板不会写入每条内容。</p><p class="ss-field-help"><strong>可用变量：</strong><code>{title}</code> 内容标题　<code>{site}</code> 站点名称　<code>{excerpt}</code> 摘要或正文纯文本　<code>{type}</code> 内容类型名称</p><input type="hidden" name="metadata[templates_present]" value="1">';
         foreach(self::content_types() as $type=>$label) {
             $entry=wp_parse_args($settings['templates'][$type]??[],['title'=>'','description'=>'']);
-            echo '<details style="margin:12px 0;border:1px solid #dbe3ee;border-radius:10px;padding:12px 14px"><summary style="cursor:pointer;font-weight:600">'.esc_html($label).'（'.esc_html($type).'）</summary><div style="padding-top:12px">';
+            echo '<details style="margin:12px 0;border:1px solid #dbe3ee;border-radius:10px;padding:12px 14px"><summary style="cursor:pointer;font-weight:600;display:flex;align-items:center;gap:8px"><span>'.esc_html($label).'</span><code style="font-size:12px;font-weight:400;color:#64748b">'.esc_html($type).'</code></summary><div style="padding-top:12px">';
             self::input('metadata[templates]['.$type.'][title]',$label.' SEO 标题模板',$entry['title'],'text','例如：{title} | {site}');
             self::input('metadata[templates]['.$type.'][description]',$label.' Meta Description 模板',$entry['description'],'textarea','例如：{excerpt}');echo '</div></details>';
         }
