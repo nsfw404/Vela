@@ -7,6 +7,8 @@ trait Vela_SEO_Admin_Settings_View {
                 <form id="ss-seo-settings-form" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
                     <input type="hidden" name="action" value="vela_seo_save">
                     <?php wp_nonce_field('vela_seo_save'); ?>
+                    <section aria-label="搜索服务与收录策略">
+                    <div class="mb-4"><h2 class="text-[18px] font-bold text-slate-800 m-0">搜索服务与收录策略</h2><p class="text-[13px] text-slate-500 mt-1 mb-0">分别配置 Search Console 检查、IndexNow 通知与自动重提。此处的服务开关不控制技术 SEO 检查或站点爬取。</p></div>
                     <?php if (class_exists('Vela_Features')) : ?><div class="ss-card ss-card-body mb-5"><?php Vela_Admin_UI::toggle('feature_controls[search_services]', '搜索引擎服务总开关', Vela_Features::saved('search_services')); Vela_Features::notice('search_services'); ?><p class="ss-field-help">关闭后停止收录检查、IndexNow 和自动重提，保留凭据及子功能选择。技术检查和爬取仍可独立使用。</p></div><?php endif; ?>
 
                     <?php $this->render_gsc_card($s, $gsc_ok); ?>
@@ -15,7 +17,10 @@ trait Vela_SEO_Admin_Settings_View {
 
                     <?php $this->render_check_policy_card($s); ?>
 
+                    </section>
+                    <section aria-label="链接与附件地址">
                     <?php $this->render_permalink_card($s); ?>
+                    </section>
 
                     <div class="ss-form-actions">
                         <button type="submit" class="ss-button ss-button-primary">保存设置</button>
@@ -41,7 +46,7 @@ trait Vela_SEO_Admin_Settings_View {
                         <div class="ss-card-header px-6 py-4 border-b border-slate-100 bg-slate-50/70 flex items-center justify-between flex-wrap gap-3">
                             <div>
                                 <h2 class="text-[18px] font-bold text-slate-800 m-0">Google Search Console</h2>
-                                <p class="text-[13px] text-slate-500 mt-1 mb-0">用于检查 Google 收录状态（URL Inspection API）。需要 Google Cloud 服务账号，并在 GSC 中给该账号添加「完整」权限。</p>
+                                <p class="text-[13px] text-slate-500 mt-1 mb-0">只读取 Google Search Console 的 URL 收录状态（URL Inspection API）。连接前，需在 GSC 中把对应资源授权给此 Google Cloud 服务账号。</p>
                             </div>
                             <span class="inline-flex items-center gap-1.5 text-[12px] font-semibold px-3 py-1 rounded-full <?php echo $gsc_ok ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'; ?>"><?php echo $gsc_ok ? '已启用' : '未启用'; ?></span>
                         </div>
@@ -74,7 +79,7 @@ trait Vela_SEO_Admin_Settings_View {
                         <div class="ss-card-header px-6 py-4 border-b border-slate-100 bg-slate-50/70 flex items-center justify-between flex-wrap gap-3">
                             <div>
                                 <h2 class="text-[18px] font-bold text-slate-800 m-0">IndexNow 重提</h2>
-                                <p class="text-[13px] text-slate-500 mt-1 mb-0">向 Bing / Yandex / Seznam 等支持 IndexNow 的搜索引擎批量提交未收录 URL（每批 500 条）。</p>
+                                <p class="text-[13px] text-slate-500 mt-1 mb-0">向支持 IndexNow 的搜索引擎发送 URL 更新通知（每批 500 条）；收到通知不保证页面会被抓取或收录。</p>
                             </div>
                             <span class="inline-flex items-center gap-1.5 text-[12px] font-semibold px-3 py-1 rounded-full <?php echo $in_ok ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'; ?>"><?php echo $in_ok ? '已启用' : '未启用'; ?></span>
                         </div>
@@ -112,7 +117,7 @@ trait Vela_SEO_Admin_Settings_View {
                             <div>
                                 <label for="vela-daily-limit" class="block text-[13px] font-semibold text-slate-700 mb-1.5">每日检查数量</label>
                                 <input id="vela-daily-limit" type="number" name="daily_limit" value="<?php echo (int) $s['daily_limit']; ?>" min="1" max="2000" class="w-full rounded-lg h-10 px-3.5 border-slate-300 text-[13px]">
-                                <p class="text-[12px] text-slate-500 mt-1.5 mb-0">GSC 配额：每个资源每天 2000 次。建议 50–200。</p>
+                                <p class="text-[12px] text-slate-500 mt-1.5 mb-0">这是 Vela 每日排程检查上限，不是 Google 配额；GSC URL Inspection 每个资源另有每日配额（当前提示按 2000 次估算）。</p>
                             </div>
                             <div>
                                 <label for="vela-resubmit-cooldown" class="block text-[13px] font-semibold text-slate-700 mb-1.5">重提冷却（天）</label>

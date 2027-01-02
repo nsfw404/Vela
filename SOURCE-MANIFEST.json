@@ -437,7 +437,7 @@
   },
   {
     "path": "vela/includes/seo/trait-admin-settings-view.php",
-    "sha256": "d7b24d11d8502a24f9a8edb68e0efe177d41cd4e248d93eff007c043ef76c277"
+    "sha256": "3092510d5b70189e5789f9e8ba4aa753ef6dfbd30873d19dd52d6727b3ffe543"
   },
   {
     "path": "vela/theme/vela-shell/footer.php",
@@ -469,6 +469,6 @@
   },
   {
     "path": "vela/vela.php",
-    "sha256": "011d7bf6a818eee228c1e7e320d446d3db0f9a9f4bf0398c867ded3439eb5727"
+    "sha256": "b0c74fa8ee045f3d9c5f72ce6a4a9a5741fd155035c07e1c05d13a5514bfed60"
   }
 ]
