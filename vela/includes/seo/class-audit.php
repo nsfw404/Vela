@@ -371,6 +371,9 @@ final class Vela_SEO_Audit {
         foreach ($history as $report) {
             echo '<div class="ss-card" style="margin-top:20px"><div class="ss-card-header"><h3>' . esc_html($report['time']) . '</h3><p style="overflow-wrap:anywhere">' . esc_html($report['url']) . '</p></div><div class="ss-card-body">';
             self::render_metrics($report['metrics']);
+            if (self::owner_summary_note($report['metrics'] ?? [])) {
+                echo '<p class="vela-seo-owner-summary" role="note">标签数量是页面最终响应中的总数，不能据此归因于某一个 provider 单独输出。</p>';
+            }
             echo '<ul style="padding-left:20px">';
             foreach ($report['findings'] as $finding) echo '<li style="margin-bottom:10px;overflow-wrap:anywhere"><strong>' . esc_html(['error'=>'错误','warning'=>'待检查','info'=>'说明'][$finding['severity']]) . '：</strong>' . esc_html($finding['message']) . '</li>';
             echo '</ul>';
@@ -378,6 +381,11 @@ final class Vela_SEO_Audit {
             if ($report['links']) { echo '<details><summary>已检查的本站链接</summary>'; foreach ($report['links'] as $link) echo '<p style="overflow-wrap:anywhere">' . esc_html($link['state'] . ' · ' . $link['url']) . '</p>'; echo '</details>'; }
             echo '</div></div>';
         }
+    }
+
+    public static function owner_summary_note(array $metrics) {
+        $owner=$metrics['seo_owner'] ?? '';
+        return is_string($owner) && (strpos($owner,'Vela 元数据已让位')!==false || strpos($owner,'Vela 已让位')!==false);
     }
 
     private static function render_metrics(array $metrics) {

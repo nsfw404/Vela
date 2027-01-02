@@ -1,5 +1,10 @@
 # 更新日志
 
+## 1.0.29 — 2027-01-02
+
+- SEO 实际检查检测到外部 provider 时，明确页面最终响应 tag count 不是单一 provider 的独立输出归属。
+- 不改变 tag parsing、SEO 输出或 provider handoff。
+
 ## 1.0.28 — 2027-01-02
 
 - 给当前激活的询盘状态筛选链接添加 `aria-current="page"`；非当前视图不标记。

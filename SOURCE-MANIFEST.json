@@ -385,7 +385,7 @@
   },
   {
     "path": "vela/includes/seo/class-audit.php",
-    "sha256": "f7bea2e7cd29f72cfe92d8ac8026509e02b20edbfa8a755e6cbbfe2c39b55be6"
+    "sha256": "2af27dae012aff81feb8ec064b35146e2d6493833b6bf08cd0d3ca9ca1fb29b2"
   },
   {
     "path": "vela/includes/seo/class-checker.php",
@@ -469,6 +469,6 @@
   },
   {
     "path": "vela/vela.php",
-    "sha256": "fbc214188ba5db6dacf7b5a08b80fe798a15131136036f2ae805cb7749450ef8"
+    "sha256": "995bc8bcf10fe08ff14fdcd8493c1117122e91fee5440d3efd895df27aeb2128"
   }
 ]
