@@ -45,7 +45,7 @@ final class Vela_SEO_Admin {
     private function request_settings() {
         foreach(['gsc_site_url','gsc_service_account','indexnow_endpoint','sitemap_path'] as $key)if(isset($_POST[$key])&&!is_string($_POST[$key]))wp_die('SEO 文本字段格式不正确，原设置保留。');
         foreach(['daily_limit','resubmit_cooldown_days'] as $key)if(isset($_POST[$key])&&(!is_scalar($_POST[$key])||!ctype_digit((string)$_POST[$key])))wp_die('SEO 数量与冷却天数须为整数，原设置保留。');
-        $s=$this->settings();$old_sa=(string)$s['gsc_service_account'];
+        $s=$this->settings();$old_sa=is_string($s['gsc_service_account']??null)?$s['gsc_service_account']:'';
         $s['gsc_enabled']=!empty($_POST['gsc_enabled']);$s['gsc_site_url']=trim(sanitize_text_field(wp_unslash($_POST['gsc_site_url']??'')));
         $s['indexnow_enabled']=!empty($_POST['indexnow_enabled']);$s['indexnow_endpoint']=esc_url_raw(wp_unslash($_POST['indexnow_endpoint']??''))?:'https://api.indexnow.org/indexnow';
         $s['daily_limit']=max(1,min(2000,absint($_POST['daily_limit']??50)));$s['auto_resubmit']=!empty($_POST['auto_resubmit']);
@@ -124,6 +124,8 @@ final class Vela_SEO_Admin {
             'checked' => (int) $summary['checked'],
             'not_indexed' => (int) $summary['not_indexed'],
             'resubmitted' => (int) $summary['resubmitted'],
+            'errors' => (int) $summary['errors'],
+            'message_count' => count($summary['messages']??[]),
         ], admin_url('admin.php')));
         exit;
     }
@@ -137,13 +139,17 @@ final class Vela_SEO_Admin {
             'seo_resubmit' => '1',
             'count' => (int) $result['submitted'],
             'sitemap' => $result['sitemap'] ? '1' : '0',
+            'message_count' => count($result['messages']??[]),
         ], admin_url('admin.php')));
         exit;
     }
 
     public function regenerate_key() {
         $this->guard('vela_seo_regenerate_key');
-        Vela_SEO_IndexNow::regenerate_key();
+        $key=Vela_SEO_IndexNow::regenerate_key();
+        if(is_wp_error($key)) {
+            wp_safe_redirect(add_query_arg(['page'=>self::SLUG,'seo_error'=>$key->get_error_message()],admin_url('admin.php')));exit;
+        }
         wp_safe_redirect(add_query_arg(['page' => self::SLUG, 'seo_key' => '1'], admin_url('admin.php')));
         exit;
     }
@@ -188,7 +194,7 @@ final class Vela_SEO_Admin {
         $filter = isset($_GET['filter']) ? sanitize_key($_GET['filter']) : 'all';
         $table = $wpdb->prefix . 'vela_seo_index';
 
-        $counts = ['all' => 0, 'indexed' => 0, 'not_indexed' => 0, 'unknown' => 0];
+        $counts = ['all' => 0, 'indexed' => 0, 'not_indexed' => 0, 'unknown' => 0, 'error' => 0];
         foreach ((array) $wpdb->get_results("SELECT state, COUNT(*) c FROM {$table} GROUP BY state", ARRAY_A) as $row) {
             $counts['all'] += (int) $row['c'];
             if (isset($counts[$row['state']])) $counts[$row['state']] = (int) $row['c'];
@@ -197,7 +203,9 @@ final class Vela_SEO_Admin {
         $where = $filter !== 'all' && isset($counts[$filter]) ? $wpdb->prepare('WHERE state = %s', $filter) : '';
         $rows = $wpdb->get_results("SELECT * FROM {$table} {$where} ORDER BY last_checked IS NULL DESC, last_checked DESC LIMIT 200", ARRAY_A);
 
-        $key = Vela_SEO_IndexNow::ensure_key();
+        $key_result = Vela_SEO_IndexNow::ensure_key();
+        $key_error = is_wp_error($key_result) ? $key_result->get_error_message() : '';
+        $key = $key_error === '' ? $key_result : '';
         $key_url = home_url('/' . $key . '.txt');
         $gsc_ok = Vela_SEO_GSC::enabled();
         $in_ok = Vela_SEO_IndexNow::enabled();
@@ -213,7 +221,7 @@ final class Vela_SEO_Admin {
         ?>
         <div class="<?php echo esc_attr(Vela_Admin_UI::WIDTH); ?>">
 
-            <?php $this->render_notices(); ?>
+            <?php $this->render_notices($key_error); ?>
 
             <?php $this->render_navigation($tab); ?>
 
@@ -246,7 +254,7 @@ final class Vela_SEO_Admin {
     private function render_status_filters($s, $filter, $counts, $rows) {
         ?>
                 <div class="flex flex-wrap gap-2 mb-5">
-                    <?php foreach (['all' => '全部', 'indexed' => '已收录', 'not_indexed' => '未收录', 'unknown' => '未知'] as $key2 => $label) : ?>
+                    <?php foreach (['all' => '全部', 'indexed' => '已收录', 'not_indexed' => '未收录', 'unknown' => '未知', 'error' => '检查错误'] as $key2 => $label) : ?>
                         <a href="<?php echo esc_url($this->url(['tab' => 'status', 'filter' => $key2])); ?>"
                            class="ss-filter px-3.5 py-1.5 rounded-full text-[13px] font-medium no-underline transition <?php echo $filter === $key2 ? 'bg-blue-600 text-white shadow-sm' : 'bg-white text-slate-600 border border-slate-200 hover:border-slate-400'; ?>">
                             <?php echo esc_html($label); ?>（<?php echo (int) $counts[$key2]; ?>）
@@ -320,7 +328,14 @@ final class Vela_SEO_Admin {
         <?php
     }
 
-    private function render_notices() {
+    private function render_notices($key_error='') {
+        $this->render_save_notices($key_error);
+        $this->render_key_notice();
+        $this->render_check_notice();
+        $this->render_resubmit_notice();
+    }
+
+    private function render_save_notices($key_error) {
         ?>
             <?php if (isset($_GET['seo_updated'])) : ?>
                 <div class="ss-notice ss-notice--success" role="status">SEO 设置已保存。</div>
@@ -328,20 +343,39 @@ final class Vela_SEO_Admin {
             <?php if (isset($_GET['seo_error'])) : ?>
                 <div class="ss-notice ss-notice--error" role="alert"><?php echo esc_html(rawurldecode((string) $_GET['seo_error'])); ?></div>
             <?php endif; ?>
+            <?php if ($key_error !== '') : ?>
+                <div class="ss-notice ss-notice--error" role="alert"><?php echo esc_html($key_error); ?></div>
+            <?php endif; ?>
+        <?php
+    }
+
+    private function render_key_notice() {
+        ?>
             <?php if (isset($_GET['seo_key'])) : ?>
                 <div class="ss-notice ss-notice--success" role="status">IndexNow Key 已重新生成。旧 Key 立即失效。</div>
             <?php endif; ?>
+        <?php
+    }
+
+    private function render_check_notice() {
+        ?>
             <?php if (isset($_GET['seo_check'])) : ?>
                 <div class="ss-notice ss-notice--info" role="status">
-                    手动检查完成：检查 <?php echo (int) $_GET['checked']; ?> 条，未收录 <?php echo (int) $_GET['not_indexed']; ?> 条，重提 <?php echo (int) $_GET['resubmitted']; ?> 条。
+                    手动检查完成：检查 <?php echo (int) $_GET['checked']; ?> 条，未收录 <?php echo (int) $_GET['not_indexed']; ?> 条，错误 <?php echo (int) ($_GET['errors']??0); ?> 条，重提 <?php echo (int) $_GET['resubmitted']; ?> 条。
+                    <?php if ((int) ($_GET['message_count']??0)>0) : ?>另有 <?php echo min(20,(int)$_GET['message_count']); ?> 条失败 / 持久化说明，请在近期系统日志中核对。<?php endif; ?>
                 </div>
             <?php endif; ?>
+        <?php
+    }
+
+    private function render_resubmit_notice() {
+        ?>
             <?php if (isset($_GET['seo_resubmit'])) : ?>
                 <div class="ss-notice ss-notice--info" role="status">
                     重提完成：IndexNow 提交 <?php echo (int) $_GET['count']; ?> 条，GSC 站点地图<?php echo !empty($_GET['sitemap']) ? '已重提' : '未重提'; ?>。
+                    <?php if ((int) ($_GET['message_count']??0)>0) : ?>另有 <?php echo min(20,(int)$_GET['message_count']); ?> 条状态 / 部分失败说明，请在近期系统日志中核对。<?php endif; ?>
                 </div>
             <?php endif; ?>
-
         <?php
     }
 

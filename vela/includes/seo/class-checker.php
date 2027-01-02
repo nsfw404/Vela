@@ -20,7 +20,7 @@ final class Vela_SEO_Checker {
 
     public static function schedule() {
         $s = self::settings();
-        if ((class_exists('Vela_Features') && !Vela_Features::on('search_services')) || (!Vela_SEO_GSC::enabled() && (empty($s['auto_resubmit']) || !Vela_SEO_IndexNow::enabled()))) { Vela_Queue::clear(self::CRON); return; }
+        if (!get_option('blog_public',true) || (class_exists('Vela_Features') && !Vela_Features::on('search_services')) || (!Vela_SEO_GSC::enabled() && (empty($s['auto_resubmit']) || !Vela_SEO_IndexNow::enabled()))) { Vela_Queue::clear(self::CRON); return; }
         if (!Vela_Queue::next_scheduled(self::CRON)) {
             $tomorrow = current_datetime()->modify('tomorrow')->setTime(3, 0)->getTimestamp();
             Vela_Queue::recurring($tomorrow, DAY_IN_SECONDS, self::CRON);
@@ -29,6 +29,7 @@ final class Vela_SEO_Checker {
 
     public function run_daily() {
         if (class_exists('Vela_Features') && !Vela_Features::on('search_services', true)) return;
+        if(!get_option('blog_public',true)){Vela_Queue::clear(self::CRON);return;}
         $s = self::settings();
         $this->run(['limit' => max(1, (int) $s['daily_limit'])]);
     }
@@ -44,7 +45,8 @@ final class Vela_SEO_Checker {
     private function candidates($limit) {
         global $wpdb;
         $s = self::settings();
-        $types = (array) ($s['post_types'] ?: ['post', 'page']);
+        $types = array_values(array_diff((array) ($s['post_types'] ?? ['post','page']),['attachment']));
+        if(!$types)return [];
         $types_sql = implode(',', array_fill(0, count($types), '%s'));
 
         $sql = "SELECT p.ID
@@ -69,7 +71,7 @@ final class Vela_SEO_Checker {
             $url
         ));
         if ($existing) {
-            $wpdb->update($this->table(), [
+            $saved=$wpdb->update($this->table(), [
                 'post_id' => $post_id,
                 'state' => $state,
                 'coverage' => $coverage,
@@ -78,7 +80,7 @@ final class Vela_SEO_Checker {
                 'updated_at' => $now,
             ], ['id' => $existing->id]);
         } else {
-            $wpdb->insert($this->table(), [
+            $saved=$wpdb->insert($this->table(), [
                 'post_id' => $post_id,
                 'url' => $url,
                 'engine' => 'google',
@@ -89,18 +91,22 @@ final class Vela_SEO_Checker {
                 'updated_at' => $now,
             ]);
         }
+        return $saved!==false;
     }
 
     private function mark_submitted(array $urls) {
         global $wpdb;
-        if (!$urls) return;
+        if (!$urls) return 0;
         $now = current_time('mysql');
+        $failures=0;
         foreach ($urls as $url) {
-            $wpdb->query($wpdb->prepare(
+            $result=$wpdb->query($wpdb->prepare(
                 "UPDATE {$this->table()} SET last_submitted = %s, updated_at = %s WHERE url = %s AND engine = 'google'",
                 $now, $now, $url
             ));
+            if($result===false)$failures++;
         }
+        return $failures;
     }
 
     /**
@@ -129,12 +135,14 @@ final class Vela_SEO_Checker {
                     $summary['messages'][] = '#' . $post_id . ' ' . $result->get_error_message();
                     // Persist an attempted error so untouched candidates can move ahead on the next run.
                     $error_code=method_exists($result,'get_error_code')?$result->get_error_code():'gsc_error';
-                    $this->upsert($post_id,$url,'error',substr($result->get_error_message(),0,255),wp_json_encode(['code'=>$error_code]));
-                    if ($error_code==='gsc_quota' || $summary['errors'] >= 5) break;
+                    if(!$this->upsert($post_id,$url,'error',substr($result->get_error_message(),0,255),wp_json_encode(['code'=>$error_code])))$summary['messages'][]='#'.$post_id.' 收录检查失败标记未能写入数据库；本条可能在下一轮再次被选中。';
+                    if (in_array($error_code,['gsc_quota','gsc_auth','gsc_permission','gsc_service','gsc_network','gsc_token','gsc_token_network'],true) || $summary['errors'] >= 5) break;
                     continue;
                 }
 
-                $this->upsert($post_id, $url, $result['state'], $result['coverage'], $result['detail']);
+                if(!$this->upsert($post_id, $url, $result['state'], $result['coverage'], $result['detail'])) {
+                    $summary['errors']++;$summary['messages'][]='#'.$post_id.' Google 检查已返回，但本地收录记录未能保存；请检查数据库后重试。';break;
+                }
                 $summary['checked']++;
                 if ($result['state'] === 'indexed') $summary['indexed']++;
                 elseif ($result['state'] === 'not_indexed') $summary['not_indexed']++;
@@ -185,7 +193,8 @@ final class Vela_SEO_Checker {
                 $out['messages'][] = 'IndexNow：' . $result->get_error_message();
             } else {
                 $out['submitted'] = (int) $result['submitted'];
-                $this->mark_submitted($result['submitted_urls']??[]);
+                $mark_failures=$this->mark_submitted($result['submitted_urls']??[]);
+                if($mark_failures)$out['messages'][]='IndexNow 已接受 ' . $out['submitted'] . ' 条，但其中 ' . $mark_failures . ' 条重提记录未能保存；以后可能再次提交。';
                 if (!empty($result['error'])) {
                     $out['messages'][] = 'IndexNow 部分批次：' . $result['error'];
                 }
@@ -196,19 +205,22 @@ final class Vela_SEO_Checker {
 
         // GSC 站点地图重提（每天最多一次：缓存判断）
         if ($urls && Vela_SEO_GSC::enabled()) {
-            $last = get_option('vela_seo_last_sitemap_submit', 0);
+            $site=(string)Vela_SEO_GSC::settings()['gsc_site_url'];
+            $cooldown_key='vela_seo_last_sitemap_submit_'.hash('sha256',$site);
+            $last = get_option($cooldown_key, 0);
             if (time() - (int) $last > DAY_IN_SECONDS) {
                 $result = Vela_SEO_GSC::submit_sitemap();
                 if (is_wp_error($result)) {
                     $out['messages'][] = 'GSC 站点地图：' . $result->get_error_message();
                 } else {
                     $out['sitemap'] = true;
-                    update_option('vela_seo_last_sitemap_submit', time());
+                    $submitted_at=time();
+                    if(get_option($cooldown_key,0)!==$submitted_at&&!update_option($cooldown_key,$submitted_at))$out['messages'][]='GSC 已接受站点地图，但冷却时间未能保存；以后可能再次提交。';
                 }
             }
         }
 
-        Vela_Inquiry_Submission::log(0, 'seo', sprintf('重提未收录 URL：%d 条，站点地图 %s', $out['submitted'], $out['sitemap'] ? '已重提' : '未重提'), ['urls' => array_slice($urls, 0, 50)]);
+        Vela_Inquiry_Submission::log(0, 'seo', sprintf('重提未收录 URL：%d 条，站点地图 %s', $out['submitted'], $out['sitemap'] ? '已重提' : '未重提'), ['urls' => array_slice($urls, 0, 50),'messages'=>$out['messages']]);
         return $out;
     }
 }

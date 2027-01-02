@@ -71,8 +71,20 @@ final class Vela_SEO_Crawler {
                 if($count>=3||microtime(true)-$begin>15)break;$count++;unset($s['pending'][$url]);$audit=new Vela_SEO_Audit();
                 if($kind==='map') {
                     $trace=$audit->trace_url($url);$map=isset($trace['response'])&&($trace['status']??0)===200?Vela_SEO_Audit::xml_map(wp_remote_retrieve_body($trace['response'])):new WP_Error('map','站点地图未成功读取。');
-                    $s['maps'][$url]=is_wp_error($map)?['ok'=>false,'message'=>$map->get_error_message()]:['ok'=>true,'kind'=>$map['kind'],'urls'=>count($map['locs'])];
-                    if(!is_wp_error($map))foreach($map['locs'] as $loc)self::enqueue($s,$loc,$map['kind']==='sitemapindex'?'map':'page');
+                    if(is_wp_error($map))$s['maps'][$url]=['ok'=>false,'message'=>$map->get_error_message()];
+                    else {
+                        $excluded=0;
+                        foreach($map['locs'] as $loc) {
+                            if($map['kind']==='sitemapindex') {
+                                if(!is_string($loc)||!Vela_SEO_Audit::safe_url($loc)||!preg_match('/\.xml$/i',wp_parse_url($loc,PHP_URL_PATH)?:'')){$excluded++;continue;}
+                                self::enqueue($s,$loc,'map');
+                            } else {
+                                if(!self::page_url($loc)){$excluded++;continue;}
+                                self::enqueue($s,$loc,'page');
+                            }
+                        }
+                        $s['maps'][$url]=['ok'=>true,'kind'=>$map['kind'],'urls'=>count($map['locs']),'excluded'=>$excluded];
+                    }
                 } else {
                     $id=function_exists('url_to_postid')?url_to_postid($url):0;$post=$id?get_post($id):null;if($post&&($post->post_status!=='publish'||!empty($post->post_password)))continue;
                     $user=get_current_user_id();wp_set_current_user($s['owner']);try{$report=$audit->audit_url($url,$id,false,false);}finally{wp_set_current_user($user);}
@@ -125,7 +137,7 @@ final class Vela_SEO_Crawler {
             foreach(array_slice($s['results'],($page-1)*30,30,true) as $url=>$row){echo '<details style="margin:12px 0"><summary style="overflow-wrap:anywhere">'.esc_html($url).' · '.count(array_filter($row['findings'],function($f){return $f['severity']!=='info';})).' 项提示</summary><ul>';foreach($row['findings'] as $f)echo '<li>'.esc_html($f['message']).'</li>';echo '</ul></details>';}
             foreach(['上一页'=>$page-1,'下一页'=>$page+1] as $label=>$target)if($target>0&&($target-1)*30<$total)echo '<a class="ss-button" href="'.esc_url(add_query_arg(['page'=>'vela-seo','tab'=>'crawl','crawl_page'=>$target],admin_url('admin.php'))).'">'.$label.'</a> ';
             echo '<h3>跨页面重复摘要</h3>';foreach(self::duplicates($s) as $key=>$groups)foreach($groups as $value=>$urls)echo '<details><summary>'.esc_html(($key==='title'?'标题':'描述').' · '.count($urls).' 页 · '.$value).'</summary><p style="overflow-wrap:anywhere">'.esc_html(implode(' | ',$urls)).'</p></details>';
-            foreach($s['maps'] as $url=>$map)echo '<p style="overflow-wrap:anywhere">'.esc_html($url).' · '.esc_html($map['message']??('已读取 '.$map['urls'].' 个条目')).'</p>';
+            foreach($s['maps'] as $url=>$map){$status=$map['message']??('已读取 '.$map['urls'].' 个条目'.(!empty($map['excluded'])?'；范围外 / 不可用条目 '.(int)$map['excluded'].' 个':''));echo '<p style="overflow-wrap:anywhere">'.esc_html($url).' · '.esc_html($status).'</p>';}
         }
         echo '<p>完成表示本次发现的网址已处理。无法发现的孤立外部页面、登录页面、站外路径和脚本运行后才出现的链接不在范围内；失败响应和上限会明确记录。测试站 noindex 保持。WP-Cron 依赖访问触发，亦可手动逐批继续。</p></div></div>';
     }

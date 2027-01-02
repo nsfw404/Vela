@@ -15,11 +15,11 @@ final class Vela_SEO_IndexNow {
     public static function endpoints() { return ['https://api.indexnow.org/indexnow','https://www.bing.com/indexnow','https://yandex.com/indexnow']; }
     public static function eligible_urls(array $urls) {
         if(!get_option('blog_public',true))return [];
-        $out=[];
+        $settings=self::settings();$types=is_array($settings['post_types']??null)?$settings['post_types']:['post','page'];$types=array_values(array_diff($types,['attachment']));if(!$types)return [];$out=[];
         foreach($urls as $url) {
             if(!is_string($url)||!Vela_SEO_Audit::safe_url($url))continue;
             $id=url_to_postid($url);$post=$id?get_post($id):null;
-            if(!$post||$post->post_status!=='publish'||!empty($post->post_password)||!is_post_type_viewable($post->post_type)||get_post_meta($id,'_vela_noindex',true)==='1'||Vela_SEO_Audit::normalize_url(get_permalink($id))!==Vela_SEO_Audit::normalize_url($url))continue;
+            if(!$post||!in_array($post->post_type,$types,true)||$post->post_type==='attachment'||$post->post_status!=='publish'||!empty($post->post_password)||!is_post_type_viewable($post->post_type)||get_post_meta($id,'_vela_noindex',true)==='1'||Vela_SEO_Audit::normalize_url(get_permalink($id))!==Vela_SEO_Audit::normalize_url($url))continue;
             $out[Vela_SEO_Audit::normalize_url($url)]=$url;
         }
         return array_values($out);
@@ -28,19 +28,20 @@ final class Vela_SEO_IndexNow {
     public static function enabled() {
         if (class_exists('Vela_Features') && !Vela_Features::on('search_services', true)) return false;
         $s = self::settings();
-        return !empty($s['indexnow_enabled']) && trim((string) $s['indexnow_key']) !== '';
+        $key=$s['indexnow_key']??'';
+        return !empty($s['indexnow_enabled']) && is_string($key) && preg_match('/^[a-zA-Z0-9-]{8,128}$/',$key)===1;
     }
 
     public static function key() {
         $s = self::settings();
-        return (string) $s['indexnow_key'];
+        return is_string($s['indexnow_key']??null)?$s['indexnow_key']:'';
     }
 
     public static function ensure_key() {
         $s = self::settings();
-        if (trim((string) $s['indexnow_key']) === '') {
+        if (!is_string($s['indexnow_key']??null)||preg_match('/^[a-zA-Z0-9-]{8,128}$/',$s['indexnow_key'])!==1) {
             $s['indexnow_key'] = wp_generate_password(32, false, false);
-            update_option('vela_seo_settings', $s);
+            if(!update_option('vela_seo_settings', $s))return new WP_Error('indexnow_key_save','IndexNow Key 未能保存，请检查数据库后重试。');
         }
         return $s['indexnow_key'];
     }
@@ -48,7 +49,7 @@ final class Vela_SEO_IndexNow {
     public static function regenerate_key() {
         $s = self::settings();
         $s['indexnow_key'] = wp_generate_password(32, false, false);
-        update_option('vela_seo_settings', $s);
+        if(!update_option('vela_seo_settings', $s))return new WP_Error('indexnow_key_save','IndexNow Key 保存失败，旧 Key 保持有效。');
         return $s['indexnow_key'];
     }
 

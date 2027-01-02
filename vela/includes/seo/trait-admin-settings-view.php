@@ -134,6 +134,7 @@ trait Vela_SEO_Admin_Settings_View {
                                         </label>
                                     <?php endforeach; ?>
                                 </div>
+                                <p class="text-[12px] text-slate-500 mt-1.5 mb-0">不选择任何类型时，不执行 URL 检查或自动 URL 重提；没有符合条件的未收录页面时，也不会重提站点地图。</p>
                             </div>
                             <div>
                                 <label for="vela-sitemap-path" class="block text-[13px] font-semibold text-slate-700 mb-1.5">站点地图路径</label>

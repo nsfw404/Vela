@@ -22,12 +22,14 @@ final class Vela_SEO_GSC {
     public static function enabled() {
         if (class_exists('Vela_Features') && !Vela_Features::on('search_services', true)) return false;
         $s = self::settings();
-        return !empty($s['gsc_enabled']) && trim($s['gsc_service_account']) !== '' && trim($s['gsc_site_url']) !== '';
+        $account=$s['gsc_service_account']??'';$site=$s['gsc_site_url']??'';
+        return !empty($s['gsc_enabled']) && is_string($account) && trim($account) !== '' && is_string($site) && trim($site) !== '';
     }
 
     public static function service_account() {
         $s = self::settings();
-        $stored = (string) $s['gsc_service_account'];
+        $stored = $s['gsc_service_account']??'';
+        if(!is_string($stored))return null;
         if ($stored === '') return null;
         $json = Vela_Inquiry_Crypto::is_encrypted($stored)
             ? Vela_Inquiry_Crypto::decrypt($stored)
@@ -107,10 +109,12 @@ final class Vela_SEO_GSC {
                 'assertion'  => $jwt,
             ],
         ]);
-        if (is_wp_error($response)) return new WP_Error('gsc_network','Google 授权服务连接失败。');
+        if (is_wp_error($response)) return new WP_Error('gsc_token_network','Google 授权服务连接失败。');
 
         $code = (int) wp_remote_retrieve_response_code($response);
         $body = json_decode(wp_remote_retrieve_body($response), true);
+        if($code===429)return new WP_Error('gsc_quota','Google 授权服务返回 HTTP 429，配额或请求速率已达到限制。');
+        if($code===401||$code===403)return new WP_Error('gsc_auth','Google 授权服务拒绝服务账号请求，请检查账号状态与凭据。');
         if ($code !== 200 || empty($body['access_token'])) {
             return new WP_Error('gsc_token', '获取 Access Token 失败：HTTP ' . $code . '，请检查服务账号、时钟与 API 配置。');
         }
@@ -130,8 +134,11 @@ final class Vela_SEO_GSC {
             $response=wp_remote_request($url,$args);if(is_wp_error($response))return new WP_Error('gsc_network','Google API 连接失败，请检查主机网络。');
             $code=(int)wp_remote_retrieve_response_code($response);
             if($code===401 && $attempt===0)continue;
+            if($code===401)return new WP_Error('gsc_auth','Google Search Console 在刷新凭据后仍拒绝访问。');
+            if($code===403)return new WP_Error('gsc_permission','Google Search Console 拒绝访问，请检查资源权限与 API 启用状态。');
             if($code===429)return new WP_Error('gsc_quota','Google API 返回 HTTP 429，配额或请求速率已达到限制。');
-            if($code<200||$code>=300)return new WP_Error('gsc_api','Google API 返回 HTTP '.$code.($code===403?'，请检查资源权限与 API 启用状态。':($code===429?'，配额或请求速率已达到限制。':'，请求未成功。')));
+            if($code>=500&&$code<600)return new WP_Error('gsc_service','Google API 服务暂时不可用，HTTP '.$code.'。');
+            if($code<200||$code>=300)return new WP_Error('gsc_api','Google API 返回 HTTP '.$code.'，请求未成功。');
             $text=wp_remote_retrieve_body($response);if($code===204 || $text==='')return [];
             $body=json_decode($text,true);return is_array($body)?$body:new WP_Error('gsc_json','Google API 响应格式不正确。');
         }
@@ -176,6 +183,7 @@ final class Vela_SEO_GSC {
      * 向 GSC 重新提交站点地图，促使 Google 重新抓取。
      */
     public static function submit_sitemap() {
+        if(!self::enabled())return new WP_Error('gsc_config','请先启用并配置有效的 GSC 资源与服务账号。');
         if(!get_option('blog_public',true))return new WP_Error('gsc_noindex','本站禁止索引，未提交站点地图。');
         $s = self::settings();
         $site = rawurlencode($s['gsc_site_url']);
@@ -188,10 +196,11 @@ final class Vela_SEO_GSC {
     }
 
     public static function connection_test() {
-        $s=self::settings();$result=self::api(self::SITES_URL.rawurlencode($s['gsc_site_url']));
+        $s=self::settings();if(!self::enabled()||!self::valid_site($s['gsc_site_url']))return new WP_Error('gsc_config','请先配置有效的 GSC 资源与服务账号。');$result=self::api(self::SITES_URL.rawurlencode($s['gsc_site_url']));
         return is_wp_error($result)?$result:(isset($result['permissionLevel'])?['permission'=>$result['permissionLevel']]:new WP_Error('gsc_permission','Google 响应未包含资源权限。'));
     }
     public static function analytics($start,$end,$dimensions=[]) {
-        $s=self::settings();return self::api(self::SITES_URL.rawurlencode($s['gsc_site_url']).'/searchAnalytics/query','POST',['startDate'=>$start,'endDate'=>$end,'dimensions'=>$dimensions,'type'=>'web','dataState'=>'final','rowLimit'=>1000]);
+        $s=self::settings();if(!self::enabled()||!self::valid_site($s['gsc_site_url']))return new WP_Error('gsc_config','请先配置有效的 GSC 资源与服务账号。');
+        return self::api(self::SITES_URL.rawurlencode($s['gsc_site_url']).'/searchAnalytics/query','POST',['startDate'=>$start,'endDate'=>$end,'dimensions'=>$dimensions,'type'=>'web','dataState'=>'final','rowLimit'=>1000]);
     }
 }

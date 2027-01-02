@@ -3,9 +3,9 @@
 **Vela · 轻装建站，自在远航。** HTML-first 的 WordPress 轻量建站插件。
 开发者维护原生 HTML / CSS / JavaScript，WordPress 提供内容、用户权限、媒体和路由，Vela 负责模板、草稿预览、代码发布、SEO、缓存和询盘。
 
-当前源码版本：**1.0.37**。WordPress **6.0+**，PHP **8.0+**；可安装版本与验收范围以对应 Release 为准。
+当前源码版本：**1.0.38**。WordPress **6.0+**，PHP **8.0+**；可安装版本与验收范围以对应 Release 为准。
 
-1.0.37 改善 SEO sitemap 覆盖边界、crawler 错误完成状态 / CAS 恢复，以及 GSC quota 与失败 URL 轮转；未引入真实外部提交。
+1.0.38 继续补齐 SEO 服务错误轮转、property cooldown、IndexNow Key / 资格过滤和失败提示；仍无真实搜索服务外呼。
 
 1.0.35 在 SEO 默认值页逐项呈现每个公开内容类型的标题和描述模板，并说明每条内容字段优先、模板为空时继续原有回退；不改变模板行为。
 

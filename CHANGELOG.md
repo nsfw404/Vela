@@ -1,5 +1,12 @@
 # 更新日志
 
+## 1.0.38 — 2027-01-03
+
+- 按 GSC property 隔离站点地图提交 cooldown；quota / credentials / permission / service / network 错误可停止当前候选批次，写入失败会提示候选可能重复。
+- IndexNow 只接受格式正确的 Key 和选中的公开内容类型，排除 attachment / noindex / password / draft；Key 保存失败不误报成功，部分请求已接受但 timestamp 写失败会显示并记录 warning。
+- 收录管理页增加 error 状态筛选和手动检查错误摘要；crawler 记录 sitemap index 范围外 locator。
+- 空类型选择表示不检查 / 不重提；不对真实 GSC、IndexNow 或测试站外发请求。
+
 ## 1.0.37 — 2027-01-02
 
 - Sitemap audit 对未知子表或失败子表保留 `partial`，不会误报完整覆盖；识别其它注册内容类型后只对目标类型作覆盖判断。
