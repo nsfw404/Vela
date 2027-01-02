@@ -160,8 +160,29 @@ final class Vela_SEO_Metadata {
 
     public static function template_text($pattern,$post,$excerpt) {
         if (!$post || !is_string($pattern)) return '';
-        $types=self::content_types();
-        return trim(strtr($pattern,['{title}'=>get_the_title($post->ID),'{site}'=>get_bloginfo('name'),'{excerpt}'=>$excerpt,'{type}'=>$types[$post->post_type]??$post->post_type]));
+        $types=self::content_types();$id=(int)$post->ID;$title=get_the_title($id);$site=get_bloginfo('name');
+        $type=$types[$post->post_type]??$post->post_type;
+        $date=function_exists('get_the_date')?get_the_date('', $post):'';
+        $modified=function_exists('get_the_modified_date')?get_the_modified_date('', $post):'';
+        $authorId=(int)($post->post_author??0);
+        $author=$authorId&&function_exists('get_the_author_meta')?get_the_author_meta('display_name',$authorId):'';
+        $user=$authorId&&function_exists('get_userdata')?get_userdata($authorId):false;
+        $variables=[
+            '{title}'=>$title,'{site}'=>$site,'{excerpt}'=>$excerpt,'{type}'=>$type,
+            '%title%'=>$title,'%%title%%'=>$title,
+            '%sitename%'=>$site,'%%sitename%%'=>$site,
+            '%excerpt%'=>$excerpt,'%%excerpt%%'=>$excerpt,
+            '%pt_single%'=>$type,'%%pt_single%%'=>$type,
+            '%sitedesc%'=>get_bloginfo('description'),'%%sitedesc%%'=>get_bloginfo('description'),
+            '%date%'=>$date,'%%date%%'=>$date,
+            '%modified%'=>$modified,'%%modified%%'=>$modified,
+            '%id%'=>(string)$id,'%%id%%'=>(string)$id,
+            '%author%'=>$author,'%%author%%'=>$author,
+            '%%name%%'=>is_object($user)?(string)($user->user_nicename??''):$author,
+        ];
+        $separator=function_exists('apply_filters')?apply_filters('document_title_separator','-'):'-';
+        $variables['%sep%']=(string)$separator;$variables['%%sep%%']=(string)$separator;
+        return trim(strtr($pattern,$variables));
     }
 
     public static function template_for($post) {
@@ -338,7 +359,7 @@ final class Vela_SEO_Metadata {
         }
         echo '</section><section aria-labelledby="vela-seo-social-default-heading" style="border-top:1px solid #e2e8f0;margin-top:20px;padding-top:18px"><h3 id="vela-seo-social-default-heading" style="margin:0 0 6px">分享图片默认值</h3>';
         self::input('metadata[default_image]', '默认分享图片网址', $settings['default_image'], 'url', '页面分享图片优先，其次特色图片，最后回退到此图。');
-        echo '</section><section aria-labelledby="vela-seo-template-heading" style="border-top:1px solid #e2e8f0;margin-top:20px;padding-top:18px"><h3 id="vela-seo-template-heading" style="margin:0 0 6px">按内容类型设置搜索外观默认值</h3><p class="ss-field-help">每种公开内容类型各有一组 SEO 标题与 Meta Description 模板，统一为该类型的内容提供默认值。单条内容已填写的 SEO 字段优先；字段留空时才使用对应类型的模板，模板也留空则沿用 Vela 现有回退。模板不会写入每条内容。</p><p class="ss-field-help"><strong>可用变量：</strong><code>{title}</code> 内容标题　<code>{site}</code> 站点名称　<code>{excerpt}</code> 摘要或正文纯文本　<code>{type}</code> 内容类型名称</p><input type="hidden" name="metadata[templates_present]" value="1">';
+        echo '</section><section aria-labelledby="vela-seo-template-heading" style="border-top:1px solid #e2e8f0;margin-top:20px;padding-top:18px"><h3 id="vela-seo-template-heading" style="margin:0 0 6px">按内容类型设置搜索外观默认值</h3><p class="ss-field-help">每种公开内容类型各有一组 SEO 标题与 Meta Description 模板，统一为该类型的内容提供默认值。单条内容已填写的 SEO 字段优先；字段留空时才使用对应类型的模板，模板也留空则沿用 Vela 现有回退。模板不会写入每条内容。</p><p class="ss-field-help"><strong>Vela 写法：</strong><code>{title}</code> 内容标题　<code>{site}</code> 站点名称　<code>{excerpt}</code> 摘要或正文纯文本　<code>{type}</code> 内容类型名称</p><p class="ss-field-help"><strong>常见兼容别名：</strong><code>%title%</code> / <code>%%title%%</code>、<code>%sitename%</code> / <code>%%sitename%%</code>、<code>%excerpt%</code> / <code>%%excerpt%%</code>、<code>%pt_single%</code> / <code>%%pt_single%%</code>；另支持 <code>%sitedesc%</code>、<code>%date%</code>、<code>%modified%</code>、<code>%id%</code>、<code>%author%</code>、<code>%%name%%</code> 和 <code>%sep%</code> 及其双百分号形式。</p><p class="ss-field-help">仅列出的变量会替换；分类 / 标签、分页或自定义字段等高级变量尚未支持，不会静默删除。Yoast / Rank Math 的模板语法不代表整套设置或所有变量完全互通。</p><input type="hidden" name="metadata[templates_present]" value="1">';
         foreach(self::content_types() as $type=>$label) {
             $entry=wp_parse_args($settings['templates'][$type]??[],['title'=>'','description'=>'']);
             echo '<details style="margin:12px 0;border:1px solid #dbe3ee;border-radius:10px;padding:12px 14px"><summary style="cursor:pointer;font-weight:600;display:flex;align-items:center;gap:8px"><span>'.esc_html($label).'</span><code style="font-size:12px;font-weight:400;color:#64748b">'.esc_html($type).'</code></summary><div style="padding-top:12px">';
