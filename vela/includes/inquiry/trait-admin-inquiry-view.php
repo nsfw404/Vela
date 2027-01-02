@@ -71,6 +71,7 @@ trait Vela_Inquiry_Admin_Inquiry_View {
             <div class="vela-inquiry-filters">
                 <?php foreach ($filters as $key => $label) : ?>
                     <a href="<?php echo esc_url($this->hub_url('inquiries', ['filter' => $key])); ?>"
+                       <?php if ($filter === $key) echo 'aria-current="page"'; ?>
                        class="ss-filter px-3.5 py-1.5 rounded-full text-[13px] font-medium no-underline transition
                               <?php echo $filter === $key ? 'bg-blue-600 text-white shadow-sm' : 'bg-white text-slate-600 border border-slate-200 hover:border-slate-400 hover:text-slate-900'; ?>">
                         <?php echo esc_html($label); ?>

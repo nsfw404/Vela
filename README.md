@@ -3,7 +3,9 @@
 **Vela · 轻装建站，自在远航。** HTML-first 的 WordPress 轻量建站插件。
 开发者维护原生 HTML / CSS / JavaScript，WordPress 提供内容、用户权限、媒体和路由，Vela 负责模板、草稿预览、代码发布、SEO、缓存和询盘。
 
-当前源码版本：**1.0.27**。WordPress **6.0+**，PHP **8.0+**；可安装版本与验收范围以对应 Release 为准。
+当前源码版本：**1.0.28**。WordPress **6.0+**，PHP **8.0+**；可安装版本与验收范围以对应 Release 为准。
+
+1.0.28 给选中的询盘状态视图添加 `aria-current="page"`，让当前筛选状态能传达给辅助技术；未改变查询或视觉样式。
 
 1.0.27 补上“已关闭”询盘状态筛选 tab，使已有状态 badge / cleanup and list query 能从 UI 直接访问。
 
