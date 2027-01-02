@@ -18,10 +18,15 @@ trait Vela_Inquiry_Admin_Workflow_View {
     public function render_manual() {
         if (!Vela_Capabilities::can_manage()) wp_die('权限不足');
         $input = 'ss-input w-full';
+        $manual_auto_analyze = !class_exists('Vela_Features') || Vela_Features::on('auto_analyze', true);
         ?>
         <div>
             <div class="bg-blue-50 border border-blue-100 rounded-xl px-5 py-4 mb-5 text-[13px] text-slate-600 leading-relaxed">
-                手动录入的询盘会进入与前台表单完全相同的分析流程：搜索背调 → AI 检测 → 分级 → 分配。
+                <?php if ($manual_auto_analyze) : ?>
+                    手动录入的询盘会进入与前台表单相同的分析流程：搜索背调 → AI 检测 → 分级 → 分配。
+                <?php else : ?>
+                    当前自动 AI 分析未生效。提交后会保存询盘，但不会自动排队分析；补全模型配置并启用自动分析后再提交，或保存后从询盘列表手动发起分析。
+                <?php endif; ?>
             </div>
 
             <form method="post" enctype="multipart/form-data" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" class="ss-card bg-white border border-slate-200 rounded-2xl overflow-hidden">
@@ -72,7 +77,7 @@ trait Vela_Inquiry_Admin_Workflow_View {
                 </div>
 
                 <div class="px-6 pb-6 flex justify-end">
-                    <button type="submit" class="ss-button ss-button-primary">提交并分析</button>
+                    <button type="submit" class="ss-button ss-button-primary"><?php echo $manual_auto_analyze ? '提交并分析' : '保存询盘'; ?></button>
                 </div>
             </form>
         </div>
