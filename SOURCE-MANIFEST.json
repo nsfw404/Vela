@@ -341,7 +341,7 @@
   },
   {
     "path": "vela/includes/inquiry/trait-admin-inquiry-view.php",
-    "sha256": "cb564f33f1b32f230d483b98cb5717eec87c16a6e4097f933da2f1b44a659c80"
+    "sha256": "ba098d7e612bbf20133a121ae3eebef717a7c8b3e324cab35f7ec9d628609cd6"
   },
   {
     "path": "vela/includes/inquiry/trait-admin-operations-view.php",
@@ -469,6 +469,6 @@
   },
   {
     "path": "vela/vela.php",
-    "sha256": "8cccd96e81a2e20be35dc20cc82e6b32e228a950860b644862d9dd8447bb677d"
+    "sha256": "9f7cbd678c9100daaace5bf0fe070f52eb1211e16cb5da9df8991130958e77d3"
   }
 ]

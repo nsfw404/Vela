@@ -103,14 +103,14 @@ trait Vela_Inquiry_Admin_Inquiry_View {
                     <table class="vela-inquiry-table w-full text-[13px]" style="border-collapse:collapse">
                         <thead>
                             <tr class="bg-slate-50 text-left text-[12px] uppercase tracking-wider text-slate-500">
-                                <th class="px-4 py-3 w-10">
+                                <th scope="col" class="px-4 py-3 w-10">
                                     <input type="checkbox" aria-label="全选询盘" onclick="document.querySelectorAll('input[name=\'inquiry_ids[]\']').forEach(function(item){item.checked=this.checked;}.bind(this))">
                                 </th>
-                                <th class="px-4 py-3">客户</th>
-                                <th class="px-4 py-3">主题 / 产品 / 意向</th>
-                                <th class="px-4 py-3">状态</th>
-                                <th class="px-4 py-3">时间</th>
-                                <th class="px-4 py-3"><span class="screen-reader-text">操作</span></th>
+                                <th scope="col" class="px-4 py-3">客户</th>
+                                <th scope="col" class="px-4 py-3">主题 / 产品 / 意向</th>
+                                <th scope="col" class="px-4 py-3">状态</th>
+                                <th scope="col" class="px-4 py-3">时间</th>
+                                <th scope="col" class="px-4 py-3"><span class="screen-reader-text">操作</span></th>
                             </tr>
                         </thead>
                         <tbody>
