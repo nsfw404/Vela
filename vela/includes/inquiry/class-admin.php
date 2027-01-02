@@ -135,7 +135,7 @@ final class Vela_Inquiry_Admin {
                 if ($tab === 'inquiries') {
                     if (isset($_GET['view'])) {
                         $filter = isset($_GET['filter']) && is_string($_GET['filter']) ? sanitize_key(wp_unslash($_GET['filter'])) : 'all';
-                        if (!in_array($filter, ['all','pending','analyzing','analyzed','assigned','spam','review','failed','assignment_failed','pending_assign'], true)) $filter = 'all';
+                        if (!in_array($filter, ['all','pending','analyzing','analyzed','assigned','spam','review','failed','assignment_failed','pending_assign','closed'], true)) $filter = 'all';
                         $list_context = ['filter'=>$filter];
                         $paged = isset($_GET['paged']) && is_scalar($_GET['paged']) ? absint($_GET['paged']) : 1;
                         if ($paged > 1) $list_context['paged'] = min(1000000, $paged);
@@ -278,7 +278,7 @@ final class Vela_Inquiry_Admin {
         (new Vela_Inquiry_Actions())->apply($id, $todo);
         Vela_Inquiry_Submission::log($id, 'manual', '人工操作询盘：' . $todo, []);
         $filter=isset($_POST['list_filter']) && is_string($_POST['list_filter']) ? sanitize_key(wp_unslash($_POST['list_filter'])) : 'all';
-        if (!in_array($filter, ['all','pending','analyzing','analyzed','assigned','spam','review','failed','assignment_failed','pending_assign'], true)) $filter='all';
+        if (!in_array($filter, ['all','pending','analyzing','analyzed','assigned','spam','review','failed','assignment_failed','pending_assign','closed'], true)) $filter='all';
         $list_args=['view'=>$id,'filter'=>$filter];
         $paged=isset($_POST['list_paged']) && is_scalar($_POST['list_paged']) ? absint($_POST['list_paged']) : 1;
         if ($paged>1) $list_args['paged']=min(1000000,$paged);

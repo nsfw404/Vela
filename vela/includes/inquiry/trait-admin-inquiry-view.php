@@ -37,7 +37,7 @@ trait Vela_Inquiry_Admin_Inquiry_View {
         $filter = isset($_GET['filter']) ? sanitize_key($_GET['filter']) : 'all';
         $where = '';
         $args = [];
-        if (in_array($filter, ['pending','analyzing','analyzed','assigned','spam','review','failed','assignment_failed','pending_assign'], true)) {
+        if (in_array($filter, ['pending','analyzing','analyzed','assigned','spam','review','failed','assignment_failed','pending_assign','closed'], true)) {
             $where = 'WHERE status = %s';
             $args[] = $filter;
         }
@@ -53,7 +53,7 @@ trait Vela_Inquiry_Admin_Inquiry_View {
         $can_manage = Vela_Capabilities::can_manage();
         $filters = [
             'all' => '全部', 'pending' => '待分析', 'analyzing' => '分析中', 'analyzed' => '已分析', 'assigned' => '已分配',
-            'spam' => '垃圾', 'review' => '待复核', 'failed' => '失败', 'assignment_failed' => '分配失败', 'pending_assign' => '待分配',
+            'spam' => '垃圾', 'review' => '待复核', 'failed' => '失败', 'assignment_failed' => '分配失败', 'pending_assign' => '待分配', 'closed'=>'已关闭',
         ];
         ?>
         <div class="space-y-5">

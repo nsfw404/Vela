@@ -273,7 +273,7 @@
   },
   {
     "path": "vela/includes/inquiry/class-admin.php",
-    "sha256": "a8377bb04046a1d738a43e1131de5beba1924857fed038d4638ff82d1d6c9e59"
+    "sha256": "503ab0c2bede03f3d208a5adb5ee4775a25739c72b458f9561cddb139e276be9"
   },
   {
     "path": "vela/includes/inquiry/class-ai.php",
@@ -341,7 +341,7 @@
   },
   {
     "path": "vela/includes/inquiry/trait-admin-inquiry-view.php",
-    "sha256": "d5d9f7c1e2bce9c98cfe1000dc16f0b3170f4933969c3bb5025b0c88d2b20e4c"
+    "sha256": "b60d5faee1b553dffdd188414757ff2fdc9fca70b0940253501df5822e62fb5b"
   },
   {
     "path": "vela/includes/inquiry/trait-admin-operations-view.php",
@@ -469,6 +469,6 @@
   },
   {
     "path": "vela/vela.php",
-    "sha256": "be8357ec35357307e2be00749a71114142870289787f606ac6eefe63c48cf915"
+    "sha256": "9ffff1ea2ff3adc6fba3641cc7159097c37eab2d256eccf4a980adf1b649ebcb"
   }
 ]
