@@ -42,60 +42,76 @@ final class Vela_SEO_Admin {
         check_admin_referer($action);
     }
 
-    public function save() {
-        $this->guard('vela_seo_save');
+    private function request_settings() {
         foreach(['gsc_site_url','gsc_service_account','indexnow_endpoint','sitemap_path'] as $key)if(isset($_POST[$key])&&!is_string($_POST[$key]))wp_die('SEO 文本字段格式不正确，原设置保留。');
         foreach(['daily_limit','resubmit_cooldown_days'] as $key)if(isset($_POST[$key])&&(!is_scalar($_POST[$key])||!ctype_digit((string)$_POST[$key])))wp_die('SEO 数量与冷却天数须为整数，原设置保留。');
-        $s = $this->settings();
-        $old_sa = (string) $s['gsc_service_account'];
-
-        $s['gsc_enabled'] = !empty($_POST['gsc_enabled']);
-        $s['gsc_site_url'] = trim(sanitize_text_field(wp_unslash($_POST['gsc_site_url'] ?? '')));
-        $s['indexnow_enabled'] = !empty($_POST['indexnow_enabled']);
-        $s['indexnow_endpoint'] = esc_url_raw(wp_unslash($_POST['indexnow_endpoint'] ?? '')) ?: 'https://api.indexnow.org/indexnow';
-        $s['daily_limit'] = max(1, min(2000, absint($_POST['daily_limit'] ?? 50)));
-        $s['auto_resubmit'] = !empty($_POST['auto_resubmit']);
-        $s['resubmit_cooldown_days'] = max(0, min(90, absint($_POST['resubmit_cooldown_days'] ?? 3)));
-        $s['sitemap_path'] = trim(sanitize_text_field(wp_unslash($_POST['sitemap_path'] ?? 'wp-sitemap.xml')));
-        $s['disable_media_pages'] = !empty($_POST['disable_media_pages']);
-        $s['clean_link_structure'] = !empty($_POST['clean_link_structure']);
-
-        $types = isset($_POST['post_types']) && is_array($_POST['post_types']) ? array_map('sanitize_key', wp_unslash($_POST['post_types'])) : [];
-        $s['post_types'] = array_values(array_intersect($types, get_post_types(['public' => true], 'names')));
-
-        // 服务账号：仅在填写了新内容时更新（留空 = 不变）
-        $sa_input = isset($_POST['gsc_service_account']) ? trim((string) wp_unslash($_POST['gsc_service_account'])) : '';
-        if ($sa_input !== '') {
-            $decoded = json_decode($sa_input, true);
-            $account_check=Vela_SEO_GSC::validate_account($decoded);
-            if (is_wp_error($account_check)) {
-                wp_safe_redirect(add_query_arg(['page' => self::SLUG, 'seo_error' => rawurlencode('服务账号 JSON 格式不正确，需包含 client_email / private_key / token_uri。')], admin_url('admin.php')));
-                exit;
-            }
-            $encrypted = Vela_Inquiry_Crypto::encrypt($sa_input);
-            if (is_wp_error($encrypted) || !is_string($encrypted) || strpos($encrypted, 'v1:') !== 0) wp_die('Google 凭据加密失败，原设置保留。');
-            $s['gsc_service_account'] = $encrypted;
-        } else {
-            $s['gsc_service_account'] = $old_sa;
-            if (Vela_Inquiry_Crypto::is_legacy_plaintext($old_sa)) {
-                $legacy = Vela_Inquiry_Crypto::decrypt($old_sa);
-                $encrypted = Vela_Inquiry_Crypto::encrypt($legacy);
-                if ($legacy === '' || is_wp_error($encrypted) || !is_string($encrypted) || strpos($encrypted, 'v1:') !== 0) wp_die('旧版 Google 凭据迁移失败，原设置保留。');
-                $s['gsc_service_account'] = $encrypted;
-            }
-        }
-
+        $s=$this->settings();$old_sa=(string)$s['gsc_service_account'];
+        $s['gsc_enabled']=!empty($_POST['gsc_enabled']);$s['gsc_site_url']=trim(sanitize_text_field(wp_unslash($_POST['gsc_site_url']??'')));
+        $s['indexnow_enabled']=!empty($_POST['indexnow_enabled']);$s['indexnow_endpoint']=esc_url_raw(wp_unslash($_POST['indexnow_endpoint']??''))?:'https://api.indexnow.org/indexnow';
+        $s['daily_limit']=max(1,min(2000,absint($_POST['daily_limit']??50)));$s['auto_resubmit']=!empty($_POST['auto_resubmit']);
+        $s['resubmit_cooldown_days']=max(0,min(90,absint($_POST['resubmit_cooldown_days']??3)));$s['sitemap_path']=trim(sanitize_text_field(wp_unslash($_POST['sitemap_path']??'wp-sitemap.xml')));
+        $s['disable_media_pages']=!empty($_POST['disable_media_pages']);$s['clean_link_structure']=!empty($_POST['clean_link_structure']);
+        $types=isset($_POST['post_types'])&&is_array($_POST['post_types'])?array_map('sanitize_key',wp_unslash($_POST['post_types'])):[];
+        $s['post_types']=array_values(array_intersect($types,get_post_types(['public'=>true],'names')));
+        $s['gsc_service_account']=$this->service_account_value($old_sa);
         if(!empty($_POST['gsc_clear_account']))$s['gsc_service_account']='';
-        if(($s['gsc_site_url']!=='' && !Vela_SEO_GSC::valid_site($s['gsc_site_url'])) || ($s['gsc_enabled'] && ($s['gsc_site_url']==='' || $s['gsc_service_account']==='')))wp_die('请配置属于本站的有效 GSC 资源与服务账号，原设置保留。');
+        $this->validate_search_settings($s);
+        return $s;
+    }
+
+    private function service_account_value($old_sa) {
+        $input=isset($_POST['gsc_service_account'])?trim((string)wp_unslash($_POST['gsc_service_account'])):'';
+        if($input!=='') {
+            if(is_wp_error(Vela_SEO_GSC::validate_account(json_decode($input,true)))) {
+                wp_safe_redirect(add_query_arg(['page'=>self::SLUG,'seo_error'=>rawurlencode('服务账号 JSON 格式不正确，需包含 client_email / private_key / token_uri。')],admin_url('admin.php')));exit;
+            }
+            $encrypted=Vela_Inquiry_Crypto::encrypt($input);
+            if(is_wp_error($encrypted)||!is_string($encrypted)||strpos($encrypted,'v1:')!==0)wp_die('Google 凭据加密失败，原设置保留。');
+            return $encrypted;
+        }
+        if(!Vela_Inquiry_Crypto::is_legacy_plaintext($old_sa))return $old_sa;
+        $legacy=Vela_Inquiry_Crypto::decrypt($old_sa);$encrypted=Vela_Inquiry_Crypto::encrypt($legacy);
+        if($legacy===''||is_wp_error($encrypted)||!is_string($encrypted)||strpos($encrypted,'v1:')!==0)wp_die('旧版 Google 凭据迁移失败，原设置保留。');
+        return $encrypted;
+    }
+
+    private function validate_search_settings($s) {
+        if(($s['gsc_site_url']!==''&&!Vela_SEO_GSC::valid_site($s['gsc_site_url']))||($s['gsc_enabled']&&($s['gsc_site_url']===''||$s['gsc_service_account']==='')))wp_die('请配置属于本站的有效 GSC 资源与服务账号，原设置保留。');
         if(!in_array($s['indexnow_endpoint'],Vela_SEO_IndexNow::endpoints(),true))wp_die('请选择官方 IndexNow 端点，原设置保留。');
         $map=Vela_SEO_Audit::resolve_url($s['sitemap_path'],home_url('/'));
         if(!$map||!Vela_SEO_Audit::safe_url($map)||!preg_match('/\.xml$/i',wp_parse_url($map,PHP_URL_PATH)?:''))wp_die('站点地图须为本站 XML 网址，原设置保留。');
+    }
 
-        if (class_exists('Vela_Features') && isset($_POST['feature_controls']) && !Vela_Features::save_fields(wp_unslash($_POST['feature_controls']))) wp_die('功能开关保存失败，请重新载入。');
-        update_option('vela_seo_settings', $s);
+    private function capture_feature_before_image() {
+        if(!class_exists('Vela_Features')||!isset($_POST['feature_controls']))return [null,null,false];
+        $input=wp_unslash($_POST['feature_controls']);if(!Vela_Features::save_fields($input,false))wp_die('功能开关参数无效，原设置保留。');
+        $missing=new stdClass();$before=get_option(Vela_Features::OPTION,$missing);return [$input,$before,$before!==$missing];
+    }
+
+    private function restore_option($name,$had_option,$before) {
+        if(!$had_option){$missing=new stdClass();return get_option($name,$missing)===$missing||delete_option($name);}
+        $current=get_option($name,new stdClass());return $current===$before||update_option($name,$before,false);
+    }
+
+    private function commit_search_settings($s) {
+        list($feature_input,$feature_before,$feature_had_option)=$this->capture_feature_before_image();
+        $missing=new stdClass();$previous_raw=get_option('vela_seo_settings',$missing);$settings_had_option=$previous_raw!==$missing;$previous=$settings_had_option?$previous_raw:[];
+        $settings_changed=$previous!==$s;
+        if($settings_changed&&!update_option('vela_seo_settings',$s)) {
+            wp_safe_redirect(add_query_arg(['page'=>self::SLUG,'seo_error'=>'SEO 服务设置写入失败，请检查数据库后重新载入。'],admin_url('admin.php')));exit;
+        }
+        if($feature_input!==null&&!Vela_Features::save_fields($feature_input)) {
+            $seo_restored=!$settings_changed||$this->restore_option('vela_seo_settings',$settings_had_option,$previous);
+            $feature_restored=$this->restore_option(Vela_Features::OPTION,$feature_had_option,$feature_before);
+            $message=$seo_restored&&$feature_restored?'功能开关保存失败；SEO 设置已恢复，请重新载入。':'功能开关保存失败，且两处设置回滚未完全确认。请立即重新载入并核对 SEO 服务与功能开关。';
+            wp_safe_redirect(add_query_arg(['page'=>self::SLUG,'seo_error'=>$message],admin_url('admin.php')));exit;
+        }
+    }
+
+    public function save() {
+        $this->guard('vela_seo_save');$settings=$this->request_settings();$this->commit_search_settings($settings);
         Vela_SEO_Checker::schedule();
-        wp_safe_redirect(add_query_arg(['page' => self::SLUG, 'seo_updated' => '1'], admin_url('admin.php')));
-        exit;
+        wp_safe_redirect(add_query_arg(['page'=>self::SLUG,'seo_updated'=>'1'],admin_url('admin.php')));exit;
     }
 
     public function run_check() {

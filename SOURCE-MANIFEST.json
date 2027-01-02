@@ -381,23 +381,23 @@
   },
   {
     "path": "vela/includes/seo/class-admin.php",
-    "sha256": "4cb7052f69d7871cc6e06bbeeea45bf51c8a874ff87016200c6f79974c899f91"
+    "sha256": "77d3d9a2d0d990d4e9ff03178e388f08bbbd7e6ff0b2b720d66ee9fa36f50d5b"
   },
   {
     "path": "vela/includes/seo/class-audit.php",
-    "sha256": "2af27dae012aff81feb8ec064b35146e2d6493833b6bf08cd0d3ca9ca1fb29b2"
+    "sha256": "45600c7ae3a22c9ea1de1d48bd721cb80f42f8fd2fb1335ebab100280794f8d9"
   },
   {
     "path": "vela/includes/seo/class-checker.php",
-    "sha256": "15e1effc36612295c66172fb2623cbfae2244e12dce40baacec530b088ffbd1e"
+    "sha256": "3bbc888c36a8641e588fc1f954856cba027049bc98968b21cee3efc653710f02"
   },
   {
     "path": "vela/includes/seo/class-crawler.php",
-    "sha256": "ae7dae1c72220700689e237adb636d5f5445b5bde16abb48635a27cdf9cbbda8"
+    "sha256": "50e873db89231a8f5e52637d06becdfd2aeac97239a8569e6aba45ee9913e5dc"
   },
   {
     "path": "vela/includes/seo/class-gsc.php",
-    "sha256": "041ca9aab76ac3bd36e7c206e6f582115c7850c73dc70dc398fa624524a74890"
+    "sha256": "830e1470ea173617ed805a103ea1be10eea7c1e66ac1da098a4fc94b95954d1a"
   },
   {
     "path": "vela/includes/seo/class-indexnow.php",
@@ -469,6 +469,6 @@
   },
   {
     "path": "vela/vela.php",
-    "sha256": "6c385344efd3326572538b502e5d2b9801cfee99e2681d6d037f9d4b1fd6315c"
+    "sha256": "43f91ad4d63ea035dee08381dc20173f2248ecb4e925dea6cc0f0cd48a3e8b79"
   }
 ]

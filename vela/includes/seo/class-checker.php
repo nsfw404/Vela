@@ -127,7 +127,10 @@ final class Vela_SEO_Checker {
                 if (is_wp_error($result)) {
                     $summary['errors']++;
                     $summary['messages'][] = '#' . $post_id . ' ' . $result->get_error_message();
-                    if (strpos($result->get_error_message(), 'quota') !== false || $summary['errors'] >= 5) break;
+                    // Persist an attempted error so untouched candidates can move ahead on the next run.
+                    $error_code=method_exists($result,'get_error_code')?$result->get_error_code():'gsc_error';
+                    $this->upsert($post_id,$url,'error',substr($result->get_error_message(),0,255),wp_json_encode(['code'=>$error_code]));
+                    if ($error_code==='gsc_quota' || $summary['errors'] >= 5) break;
                     continue;
                 }
 

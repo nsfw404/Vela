@@ -130,6 +130,7 @@ final class Vela_SEO_GSC {
             $response=wp_remote_request($url,$args);if(is_wp_error($response))return new WP_Error('gsc_network','Google API 连接失败，请检查主机网络。');
             $code=(int)wp_remote_retrieve_response_code($response);
             if($code===401 && $attempt===0)continue;
+            if($code===429)return new WP_Error('gsc_quota','Google API 返回 HTTP 429，配额或请求速率已达到限制。');
             if($code<200||$code>=300)return new WP_Error('gsc_api','Google API 返回 HTTP '.$code.($code===403?'，请检查资源权限与 API 启用状态。':($code===429?'，配额或请求速率已达到限制。':'，请求未成功。')));
             $text=wp_remote_retrieve_body($response);if($code===204 || $text==='')return [];
             $body=json_decode($text,true);return is_array($body)?$body:new WP_Error('gsc_json','Google API 响应格式不正确。');

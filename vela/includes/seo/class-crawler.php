@@ -45,6 +45,16 @@ final class Vela_SEO_Crawler {
     private static function unlock($value) {
         global $wpdb;$wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->options} WHERE option_name=%s AND option_value=%s",self::LOCK,maybe_serialize($value)));wp_cache_delete(self::LOCK,'options');
     }
+    /** Count URL/map requests that could not be fully checked, not SEO recommendations. */
+    public static function failure_count($s) {
+        $failed=0;
+        foreach((array)($s['maps']??[]) as $map) if(is_array($map)&&empty($map['ok']))$failed++;
+        $codes=['unchecked','http_incomplete','http_status','html_incomplete','not_html'];
+        foreach((array)($s['results']??[]) as $result) {
+            foreach((array)($result['findings']??[]) as $finding) if(in_array($finding['code']??'',$codes,true)) {$failed++;break;}
+        }
+        return $failed;
+    }
     public function tick() {
         $lock=self::lock();if(!$lock){self::schedule();return;}
         try {
@@ -71,8 +81,14 @@ final class Vela_SEO_Crawler {
                     unset($report['discovered_links'],$report['links']);$report['findings']=array_slice($report['findings'],0,40);$s['results'][$url]=$report;
                 }
             }
-            $s['updated']=current_time('mysql');if(!$s['pending']&&$s['seed_complete'])$s['status']=$s['capped']?'limited':'completed';
-            if(self::cas($old,$s)&&$s['status']==='running')self::schedule();
+            $s['updated']=current_time('mysql');if(!$s['pending']&&$s['seed_complete'])$s['status']=$s['capped']?'limited':(self::failure_count($s)>0?'completed_with_errors':'completed');
+            if(self::cas($old,$s)) {
+                if($s['status']==='running')self::schedule();
+            } else {
+                // The consumed WP-Cron tick may not be the last chance to retry a transient CAS / DB failure.
+                wp_cache_delete(self::OPTION,'options');$current=self::state();
+                if(($current['status']??'')==='running')self::schedule();
+            }
         } finally {self::unlock($lock);}
     }
     public function control() {
@@ -98,12 +114,12 @@ final class Vela_SEO_Crawler {
         echo '<form method="post" action="'.esc_url(admin_url('admin-post.php')).'" style="display:inline-block;margin:8px"><input type="hidden" name="action" value="vela_seo_crawl_'.$action.'"><input type="hidden" name="crawl_control" value="'.esc_attr($value).'">';wp_nonce_field('vela_seo_crawl_'.$action);echo '<button class="ss-button" type="submit">'.esc_html($label).'</button></form>';
     }
     public static function render() {
-        $s=self::state();$labels=['running'=>'正在爬取','paused'=>'已暂停','cancelled'=>'已取消','completed'=>'发现的网址已全部处理','limited'=>'达到上限，覆盖不完整'];
+        $s=self::state();$labels=['running'=>'正在爬取','paused'=>'已暂停','cancelled'=>'已取消','completed'=>'发现的网址已全部处理且检查完成','completed_with_errors'=>'队列已处理完成，但部分网址或站点地图检查失败','limited'=>'达到网址上限，覆盖不完整'];
         echo '<div class="ss-card"><div class="ss-card-header"><h2>全站 SEO 爬取</h2><p>从首页、全部已发布无密码内容和站点地图发现网址，再沿本站公开链接爬取。后台每批最多 3 个网址；支持暂停继续，保留最近一次结果。</p></div><div class="ss-card-body">';
         if(isset($_GET['crawl_error']))echo '<p role="alert">'.esc_html(sanitize_text_field(wp_unslash($_GET['crawl_error']))).'</p>';
         echo '<form method="post" action="'.esc_url(admin_url('admin-post.php')).'"><input type="hidden" name="action" value="vela_seo_crawl_start">';wp_nonce_field('vela_seo_crawl_start');echo '<p><label for="vela-crawl-limit">本次网址上限（10–10000，包含站点地图）</label><br><input id="vela-crawl-limit" type="number" min="10" max="10000" name="crawl_limit" value="1000"></p><button class="ss-button ss-button-primary" type="submit">开始新的全站爬取</button></form>';
         if($s){
-            echo '<h3>'.esc_html($labels[$s['status']]??$s['status']).'</h3><p>已发现 '.count($s['seen']).' 个，已处理页面 '.count($s['results']).' 个，待处理 '.count($s['pending']).' 个。最近更新：'.esc_html($s['updated']).'。队列：'.esc_html(Vela_Queue::engine()).'。</p>';
+            echo '<h3>'.esc_html($labels[$s['status']]??$s['status']).'</h3><p>已发现 '.count($s['seen']).' 个，已处理页面 '.count($s['results']).' 个，待处理 '.count($s['pending']).' 个，失败项目 '.self::failure_count($s).' 个。最近更新：'.esc_html($s['updated']).'。队列：'.esc_html(Vela_Queue::engine()).'。</p>';
             if(in_array($s['status'],['running','paused'],true)){self::form('control','继续处理一批','continue');if($s['status']==='running')self::form('control','暂停爬取','pause');self::form('control','取消爬取','cancel');}self::form('export','导出爬取 CSV');
             $page=max(1,absint($_GET['crawl_page']??1));$total=count($s['results']);
             foreach(array_slice($s['results'],($page-1)*30,30,true) as $url=>$row){echo '<details style="margin:12px 0"><summary style="overflow-wrap:anywhere">'.esc_html($url).' · '.count(array_filter($row['findings'],function($f){return $f['severity']!=='info';})).' 项提示</summary><ul>';foreach($row['findings'] as $f)echo '<li>'.esc_html($f['message']).'</li>';echo '</ul></details>';}

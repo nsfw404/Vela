@@ -203,9 +203,21 @@ final class Vela_SEO_Audit {
             $found=in_array($target,array_map([__CLASS__,'normalize_url'],$map['locs']),true);
             self::finding($report,$found?'info':'warning',$found?'sitemap_found':'sitemap_missing',$found?'本页已出现在站点地图中。':'已读取的完整站点地图中没有本页。'); return;
         }
-        $post=$id?get_post($id):null; $type=$post?$post->post_type:'page';
-        $leaves=array_values(array_filter($map['locs'],function($loc)use($type){$path=wp_parse_url($loc,PHP_URL_PATH);return is_string($path) && preg_match('~/(?:wp-sitemap-posts-' . preg_quote($type,'~') . '-[0-9]+|' . preg_quote($type,'~') . '-sitemap[0-9]*)\.xml$~i',$path);}));
-        $complete=count($leaves)>0 && count($leaves)<=2; $checked=0;
+        $post=$id?get_post($id):null; $type=$post?$post->post_type:'page';$types=function_exists('get_post_types')?array_keys(get_post_types(['public'=>true],'names')):[$type];$leaves=[];$unknown=false;
+        foreach($map['locs'] as $loc) {
+            $path=wp_parse_url($loc,PHP_URL_PATH);
+            if(!is_string($path)){$unknown=true;continue;}
+            if(preg_match('~/(?:wp-sitemap-posts-' . preg_quote($type,'~') . '-[0-9]+|' . preg_quote($type,'~') . '-sitemap[0-9]*)\.xml$~i',$path))$leaves[]=$loc;
+            else {
+                $known=false;
+                if(preg_match('~wp-sitemap-posts-([a-z0-9_-]+)-[0-9]+\.xml$~i',$path,$match))$known=in_array($match[1],$types,true);
+                elseif(preg_match('~wp-sitemap-(?:taxonomies-[a-z0-9_-]+|users)-[0-9]+\.xml$~i',$path))$known=true;
+                elseif(preg_match('~(?:^|/)([a-z0-9_-]+)-sitemap[0-9]*\.xml$~i',$path,$match))$known=in_array($match[1],$types,true);
+                if(!$known)$unknown=true;
+            }
+        }
+        // Recognized other WordPress sitemap types cannot contain this post type; unknown names may.
+        $complete=!$unknown && count($leaves)<=2; $checked=0;
         foreach (array_slice($leaves,0,2) as $leaf) {
             $result=$this->trace($leaf);
             if (!empty($result['error']) || ($result['status']??0)!==200) { $complete=false; continue; }
@@ -213,7 +225,7 @@ final class Vela_SEO_Audit {
             if (is_wp_error($child) || $child['kind']!=='urlset') { $complete=false; continue; } $checked++;
             if (in_array($target,array_map([__CLASS__,'normalize_url'],$child['locs']),true)) { self::finding($report,'info','sitemap_found','本页已出现在站点地图中。'); return; }
         }
-        self::finding($report,'warning',$complete?'sitemap_missing':'sitemap_partial',$complete?'该内容类型的站点地图中没有本页。':'本次最多读取 2 份匹配内容类型的子地图；覆盖状态未确定（已读取 ' . $checked . ' 份）。');
+        self::finding($report,'warning',$complete?'sitemap_missing':'sitemap_partial',$complete?'已读取索引内全部子地图，未找到本页。':'未能核对索引内全部子地图，无法判断本页是否缺失（本次成功读取 ' . $checked . ' 份，最多检查 2 份匹配类型的子地图）。');
     }
 
     public function audit($id=0, $include_links=true) {

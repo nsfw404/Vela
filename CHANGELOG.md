@@ -1,5 +1,12 @@
 # 更新日志
 
+## 1.0.37 — 2027-01-02
+
+- Sitemap audit 对未知子表或失败子表保留 `partial`，不会误报完整覆盖；识别其它注册内容类型后只对目标类型作覆盖判断。
+- Crawler 在队列含 sitemap / URL 失败时标记 `completed_with_errors` 并显示失败数；CAS 持久化失败时为仍运行的任务重新排程。
+- GSC HTTP 429 使用明确 quota error 立即停止本轮；Inspection 失败写入 error / last_checked 以便后续候选公平轮转。SEO 服务 option 写失败会报错，同表单 feature-option 失败会尝试恢复 before-image。
+- 未新增真实 GSC / IndexNow 外呼或测试站写入。
+
 ## 1.0.36 — 2027-01-02
 
 - 内容类型标题 / 描述模板保留 Vela `{token}`，同时接受常见 Rank Math `%token%`、Yoast `%%token%%` 基础变量别名。
